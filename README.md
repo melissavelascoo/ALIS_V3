@@ -3,6 +3,8 @@
 Plataforma web bidireccional de apoyo a la comunicación entre personas sordas y oyentes basada en visión por computadora y redes neuronales profundas sobre *landmarks* extraídos con **MediaPipe**.
 
 > **Repositorio oficial:** `https://github.com/melissavelascoo/ALIS_V3.git`
+> **Repositorio ALIS V2:** `https://github.com/melissavelascoo/ALIS_V2.git`
+> **Repositorio ALIS V1:** `https://github.com/melissavelascoo/ALIS_V1.git`
 
 ---
 
