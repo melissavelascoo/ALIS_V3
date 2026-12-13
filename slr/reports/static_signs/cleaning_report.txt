@@ -1,92 +1,301 @@
-=== REPORTE DE LIMPIEZA Y PREPROCESAMIENTO ALIS (63 COORDS) ===
-Archivo origen:               C:\IA\ALIS\slr\data\static_signs\raw\landmarks_raw.csv
-Filas iniciales:              7200
-Eliminadas por metadatos:     0
-Eliminadas por nulos/Inf:     0
-Eliminadas por duplicados:    0
-Eliminadas manos colapsadas:  0
-Filas limpias finales:        7200
+=== REPORTE DE LIMPIEZA Y PREPROCESAMIENTO ALIS (STATIC MLP - 63 COORDS) ===
+Archivo origen:                 C:\IA\ALIS\slr\dataset\static_signs\landmarks_raw.csv
+Filas iniciales:                35963
+Eliminadas por metadatos:        0
+Eliminadas por clase excluida []: 0
+Omitidas por filtro de clases:  11983
+Eliminadas por nulos/Inf:        0
+Eliminadas duplicadas exactas:  248
+Eliminadas manos colapsadas:    0
+Filas limpias finales:           23732
 
---- Distribucion por letra ---
+--- Total por sesion ---
+session
+P01    2400
+P02    2345
+P03    2397
+P04    2360
+P05    2374
+P06    2399
+P07    2373
+P08    2372
+P09    2390
+P10    2322
+
+--- Distribucion por clase ---
 label
-A    300
-B    300
-C    300
-D    300
-E    300
-F    300
-G    300
-H    300
-I    300
-K    300
-L    300
-M    300
-N    300
-O    300
-P    300
-Q    300
-R    300
-S    300
-T    300
-U    300
-V    300
-W    300
-X    300
-Y    300
+A     986
+B     990
+C     986
+D     992
+E     988
+F    1000
+G     985
+H     978
+I     992
+K     981
+L     977
+M     994
+N     979
+O     995
+P     990
+Q     990
+R     981
+S     998
+T     996
+U     995
+V     994
+W     996
+X     987
+Y     982
 
---- Distribucion por letra y sesion ---
-label  session        
-A      S1P1_nightlight    150
-       S2P1_daylight      150
-B      S1P1_nightlight    150
-       S2P1_daylight      150
-C      S1P1_nightlight    150
-       S2P1_daylight      150
-D      S1P1_nightlight    150
-       S2P1_daylight      150
-E      S1P1_nightlight    150
-       S2P1_daylight      150
-F      S1P1_nightlight    150
-       S2P1_daylight      150
-G      S1P1_nightlight    150
-       S2P1_daylight      150
-H      S1P1_nightlight    150
-       S2P1_daylight      150
-I      S1P1_nightlight    150
-       S2P1_daylight      150
-K      S1P1_nightlight    150
-       S2P1_daylight      150
-L      S1P1_nightlight    150
-       S2P1_daylight      150
-M      S1P1_nightlight    150
-       S2P1_daylight      150
-N      S1P1_nightlight    150
-       S2P1_daylight      150
-O      S1P1_nightlight    150
-       S2P1_daylight      150
-P      S1P1_nightlight    150
-       S2P1_daylight      150
-Q      S1P1_nightlight    150
-       S2P1_daylight      150
-R      S1P1_nightlight    150
-       S2P1_daylight      150
-S      S1P1_nightlight    150
-       S2P1_daylight      150
-T      S1P1_nightlight    150
-       S2P1_daylight      150
-U      S1P1_nightlight    150
-       S2P1_daylight      150
-V      S1P1_nightlight    150
-       S2P1_daylight      150
-W      S1P1_nightlight    150
-       S2P1_daylight      150
-X      S1P1_nightlight    150
-       S2P1_daylight      150
-Y      S1P1_nightlight    150
-       S2P1_daylight      150
+--- Distribucion por clase y sesion ---
+label  session
+A      P01        100
+       P02        100
+       P03        100
+       P04         98
+       P05         96
+       P06        100
+       P07        100
+       P08        100
+       P09         94
+       P10         98
+B      P01        100
+       P02        100
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07         94
+       P08        100
+       P09        100
+       P10         96
+C      P01        100
+       P02         95
+       P03        100
+       P04         99
+       P05         93
+       P06        100
+       P07        100
+       P08        100
+       P09         99
+       P10        100
+D      P01        100
+       P02         97
+       P03        100
+       P04         99
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         96
+E      P01        100
+       P02         98
+       P03        100
+       P04         93
+       P05        100
+       P06        100
+       P07         99
+       P08        100
+       P09        100
+       P10         98
+F      P01        100
+       P02        100
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10        100
+G      P01        100
+       P02         99
+       P03        100
+       P04         90
+       P05        100
+       P06        100
+       P07         99
+       P08        100
+       P09        100
+       P10         97
+H      P01        100
+       P02         98
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08         83
+       P09        100
+       P10         97
+I      P01        100
+       P02         96
+       P03        100
+       P04        100
+       P05         99
+       P06         99
+       P07        100
+       P08        100
+       P09        100
+       P10         98
+K      P01        100
+       P02         97
+       P03        100
+       P04         99
+       P05        100
+       P06        100
+       P07         90
+       P08        100
+       P09         98
+       P10         97
+L      P01        100
+       P02         98
+       P03        100
+       P04         98
+       P05        100
+       P06        100
+       P07         99
+       P08         91
+       P09        100
+       P10         91
+M      P01        100
+       P02         99
+       P03        100
+       P04         98
+       P05        100
+       P06        100
+       P07        100
+       P08         98
+       P09        100
+       P10         99
+N      P01        100
+       P02        100
+       P03        100
+       P04         92
+       P05        100
+       P06        100
+       P07         92
+       P08        100
+       P09        100
+       P10         95
+O      P01        100
+       P02         99
+       P03        100
+       P04         97
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         99
+P      P01        100
+       P02         95
+       P03        100
+       P04         97
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         98
+Q      P01        100
+       P02         98
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         92
+R      P01        100
+       P02         97
+       P03         97
+       P04        100
+       P05         92
+       P06        100
+       P07        100
+       P08        100
+       P09         99
+       P10         96
+S      P01        100
+       P02         99
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         99
+T      P01        100
+       P02         98
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         98
+U      P01        100
+       P02         97
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         98
+V      P01        100
+       P02         99
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         95
+W      P01        100
+       P02         99
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         97
+X      P01        100
+       P02         90
+       P03        100
+       P04        100
+       P05        100
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         97
+Y      P01        100
+       P02         97
+       P03        100
+       P04        100
+       P05         94
+       P06        100
+       P07        100
+       P08        100
+       P09        100
+       P10         91
 
 --- Lateralidad detectada ---
 handedness
-Unknown    7200
+Left     23722
+Right       10
 
-Minimo por clase: 300 | Maximo por clase: 300
+Minimo por clase: 977 | Maximo por clase: 1000
+Clases finales:   24 | Sesiones: 10

@@ -1,10 +1,115 @@
-=== REPORTE DE ENTRENAMIENTO ALIS (LSTM) ===
-Clases (6): ['HOLA', 'J', 'MI', 'NOMBRE', 'SER', 'Z']
-Forma de entrada: (30, 454)
-Muestras Train (original / aumentado): 120 / 720
-Muestras Val: 30
-Epocas ejecutadas: 200
-Mejor epoca: 198
-Mejor Val Loss: 0.2522
-Mejor Val Accuracy: 1.0000
-Train Accuracy (mejor epoca): 1.0000
+=== REPORTE DE ENTRENAMIENTO Y EVALUACION ALIS (BI-LSTM - STRATIFIED 10-FOLD CV) ===
+
+Dataset:                    C:\IA\ALIS\slr\dataset\dynamic_signs\splits\dataset_10fold.npz
+Clases (9):                 ['GRACIAS', 'HOLA', 'MAMA', 'MI', 'NO', 'NOMBRE', 'PAPA', 'SI', 'TU']
+Forma de entrada:           (30, 454)
+Total de secuencias:        260 (esquema 80% Train / 10% Val / 10% Test por ronda)
+Aumentacion en Train:       Espejo=True | Copias cinematicas=2
+Hiperparametros:            epochs=200, batch=16, lr=0.001, label_smoothing=0.05, L2=1e-4
+
+--- Resultados por Pliegue (10-Fold CV) ---
+Fold  Val   Epoca   ValLoss   TestLoss   TestAcc   MacroF1   AccEspejo
+------------------------------------------------------------------------
+F0    F1       59    0.5189     0.5479    96.15%    0.9556      92.31%
+F1    F2       33    0.6064     0.7684    88.46%    0.8699      88.46%
+F2    F3       54    0.4443     0.5196    88.46%    0.8796      84.62%
+F3    F4       22    0.4686     0.7425    92.31%    0.9090      96.15%
+F4    F5       20    0.3953     0.6576    88.46%    0.8884      88.46%
+F5    F6       40    0.4326     0.3665   100.00%    1.0000     100.00%
+F6    F7       16    0.7660     0.7037    88.46%    0.8804      84.62%
+F7    F8       85    0.7707     0.7747    84.62%    0.8556      84.62%
+F8    F9       25    0.4310     1.0606    80.77%    0.7972      88.46%
+F9    F0       12    0.4351     0.6561    92.31%    0.9026      92.31%
+
+--- Resumen Estadistico (Original - Media +/- DE muestral, k = 10) ---
+Test Accuracy:              90.00% +/- 5.50%
+Test Macro F1:              0.8938 +/- 0.0550
+Test Loss:                  0.6798 +/- 0.1852
+IC 95% (Accuracy):          [86.07%, 93.93%]
+Prueba t vs 80%:            t = 5.7510 | p-valor (unilateral >80%) = 0.000138 | p-valor (bilateral) = 0.000276
+
+--- Verificacion de Simetria Ambidiestra (Test Espejo, k = 10) ---
+Test Accuracy (espejo):     90.00% +/- 5.19%
+Test Macro F1 (espejo):     0.8940 +/- 0.0551
+Test Loss (espejo):         0.6900 +/- 0.1600
+
+--- Metricas Acumuladas Out-Of-Fold (Original, n = 260) ---
+Aciertos / Total:           234 / 260
+Accuracy global:            90.00% (0.9000)
+Macro F1-Score:             0.8993
+Weighted F1-Score:          0.8994
+Confianza media global:     0.9303
+Confianza media aciertos:   0.9509
+Confianza media errores:    0.7445
+Con umbral >= 0.75:         Accuracy = 94.58% (cobertura: 92.3%)
+
+--- Reporte por Clase (Acumulado 10-Fold, Original) ---
+              precision    recall  f1-score   support
+
+     GRACIAS     0.9444    0.9444    0.9444        18
+        HOLA     0.9091    0.9677    0.9375        31
+        MAMA     0.8182    0.9310    0.8710        29
+          MI     0.9259    0.9615    0.9434        26
+          NO     0.8438    0.8438    0.8438        32
+      NOMBRE     0.9722    0.9459    0.9589        37
+        PAPA     0.9565    0.8148    0.8800        27
+          SI     0.8649    0.9143    0.8889        35
+          TU     0.9048    0.7600    0.8261        25
+
+    accuracy                         0.9000       260
+   macro avg     0.9044    0.8982    0.8993       260
+weighted avg     0.9026    0.9000    0.8994       260
+
+--- Matriz de Confusion Acumulada (Filas: Real | Columnas: Predicho) ---
+           GRACIAS     HOLA     MAMA       MI       NO   NOMBRE     PAPA       SI       TU
+GRACIAS         17        0        0        1        0        0        0        0        0
+HOLA             0       30        0        0        1        0        0        0        0
+MAMA             0        1       27        0        0        1        0        0        0
+MI               1        0        0       25        0        0        0        0        0
+NO               0        1        0        0       27        0        1        2        1
+NOMBRE           0        0        2        0        0       35        0        0        0
+PAPA             0        1        3        0        1        0       22        0        0
+SI               0        0        0        0        2        0        0       32        1
+TU               0        0        1        1        1        0        0        3       19
+
+--- Detalle de Muestras Fallidas (26) ---
+  [F0] NO/NO-46-94.mp4 (S94) | Real: NO -> Pred: PAPA (conf: 0.9195)
+  [F1] NOMBRE/NOMBRE-38-251.mp4 (S251) | Real: NOMBRE -> Pred: MAMA (conf: 0.5902)
+  [F1] PAPA/PAPA-20-278.mp4 (S278) | Real: PAPA -> Pred: MAMA (conf: 0.9738)
+  [F1] TU/TU-18-352.mp4 (S352) | Real: TU -> Pred: SI (conf: 0.8386)
+  [F2] NO/NO-38-86.mp4 (S86) | Real: NO -> Pred: TU (conf: 0.4013)
+  [F2] SI/SI-33-33.mp4 (S33) | Real: SI -> Pred: NO (conf: 0.7277)
+  [F2] TU/TU-33-367.mp4 (S367) | Real: TU -> Pred: SI (conf: 0.6140)
+  [F3] GRACIAS/GRACIAS-10-150.mp4 (S150) | Real: GRACIAS -> Pred: MI (conf: 0.9689)
+  [F3] HOLA/HOLA-04-99.mp4 (S99) | Real: HOLA -> Pred: NO (conf: 0.7265)
+  [F4] NO/NO-09-57.mp4 (S57) | Real: NO -> Pred: SI (conf: 0.6605)
+  [F4] PAPA/PAPA-16-274.mp4 (S274) | Real: PAPA -> Pred: MAMA (conf: 0.8838)
+  [F4] PAPA/PAPA-29-287.mp4 (S287) | Real: PAPA -> Pred: MAMA (conf: 0.6614)
+  [F6] SI/SI-16-16.mp4 (S16) | Real: SI -> Pred: NO (conf: 0.9374)
+  [F6] SI/SI-31-31.mp4 (S31) | Real: SI -> Pred: TU (conf: 0.8517)
+  [F6] TU/TU-32-366.mp4 (S366) | Real: TU -> Pred: SI (conf: 0.8486)
+  [F7] MAMA/MAMA-18-313.mp4 (S313) | Real: MAMA -> Pred: HOLA (conf: 0.3743)
+  [F7] MAMA/MAMA-38-333.mp4 (S333) | Real: MAMA -> Pred: NOMBRE (conf: 0.6503)
+  [F7] NO/NO-45-93.mp4 (S93) | Real: NO -> Pred: HOLA (conf: 0.8814)
+  [F7] NOMBRE/NOMBRE-45-258.mp4 (S258) | Real: NOMBRE -> Pred: MAMA (conf: 0.5543)
+  [F8] NO/NO-41-89.mp4 (S89) | Real: NO -> Pred: SI (conf: 0.8309)
+  [F8] PAPA/PAPA-25-283.mp4 (S283) | Real: PAPA -> Pred: HOLA (conf: 0.7033)
+  [F8] PAPA/PAPA-37-295.mp4 (S295) | Real: PAPA -> Pred: NO (conf: 0.5773)
+  [F8] TU/TU-40-374.mp4 (S374) | Real: TU -> Pred: NO (conf: 0.5480)
+  [F8] TU/TU-43-377.mp4 (S377) | Real: TU -> Pred: MI (conf: 0.8737)
+  [F9] MI/MI-30-200.mp4 (S200) | Real: MI -> Pred: GRACIAS (conf: 0.9345)
+  [F9] TU/TU-02-336.mp4 (S336) | Real: TU -> Pred: MAMA (conf: 0.8248)
+
+--- Modelo Final de Produccion (90% Train: F1-F9 | 10% Val: F0) ---
+Train original / aumentado: 234 / 1404
+Val (F0, sin tocar):        26
+Epocas ejecutadas:          71
+Mejor epoca:                41
+Mejor Val Loss:             0.4335
+Mejor Val Accuracy:         96.15% (0.9615)
+Train Accuracy (mejor ep.): 99.07% (0.9907)
+Modelo guardado en:         C:\IA\ALIS\slr\models\dynamic_signs\model.h5
+Etiquetas guardadas en:     C:\IA\ALIS\slr\models\dynamic_signs\labels.txt
+Curvas guardadas en:        C:\IA\ALIS\slr\reports\dynamic_signs\training_curves.png
+Matriz PNG guardada en:     C:\IA\ALIS\slr\reports\dynamic_signs\confusion_matrix_10fold.png
+CSV por pliegue en:         C:\IA\ALIS\slr\reports\dynamic_signs\cv_10fold_results.csv

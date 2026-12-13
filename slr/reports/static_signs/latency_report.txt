@@ -1,0 +1,16 @@
+=== REPORTE DE LATENCIA Y ESTABILIDAD TEMPORAL ALIS (SIMULACION WEB) ===
+
+Modelo evaluado:           C:\IA\ALIS\slr\models\static_signs\model.h5
+Fotogramas calentamiento:   10
+Fotogramas medidos:       3199
+
+--- Estadisticas de Latencia (ms) ---
+Promedio:                  33.45 ms
+Mediana:                   33.80 ms
+Desviacion estandar:       4.19 ms
+Minimo:                    21.68 ms
+Maximo:                    96.86 ms
+Percentil 95 (P95):        37.41 ms
+FPS equivalentes:          29.89
+
+Log CSV guardado en:       C:\IA\ALIS\slr\reports\static_signs\log_latencia_alis.csv

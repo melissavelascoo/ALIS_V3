@@ -1,0 +1,98 @@
+========================================================================
+REPORTE DE PRUEBA EN TIEMPO REAL — PLATAFORMA WEB ALIS
+========================================================================
+ID de sesion:             web_test_20261212_155623_dynamic_dynamic_prueba7
+Etiqueta:                 dynamic_prueba7
+Notas / condiciones:      mano_derecha
+Inicio:                   2026-12-12 15:56:23
+Fin:                      2026-12-12 15:57:56
+Duracion total:           93.68 s
+Modo inicial / usados:    dynamic / dynamic
+Cuadros totales:          380 (calentamiento descartado: 10 | medidos: 370)
+
+--- Entorno y Captura ---
+Sistema:                  Windows-10-10.0.26300-SP0
+Python:                   3.11.9 | CPUs logicos: 24
+Resolucion enviada:       640x360
+Intervalo frontend (ms):  180
+Navegador (User-Agent):   Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0
+
+--- Modelos Cargados y Parametros Activos ---
+MLP estatico:             loaded=True | clases=24 | archivo=model.h5
+Bi-LSTM dinamico:         loaded=True | clases=9 | archivo=model.h5 | seq=30
+Parametros:               mlp_threshold=0.78, static_window=5, static_min_consistent=4, static_min_margin=0.2, static_max_hand_speed=0.12, use_pose_zone_in_static=True, dynamic_threshold=0.75, dynamic_min_margin=0.2, min_dynamic_frames=10, min_dynamic_duration_s=0.75, dynamic_window_s=1.6, min_norm_motion=0.014, moving_frame_threshold=0.015, wrist_moving_speed=0.25, cooldown_s=1.2, auto_dynamic_threshold=0.82, auto_dynamic_min_margin=0.28, auto_static_hold_frames=4
+Privacidad:               No se almacenan imagenes, video ni landmarks faciales.
+
+--- 1. Eficiencia Temporal (Latencia sobre cuadros medidos) ---
+  Latencia total web (RTT: captura/JPEG + HTTP + servidor) (n = 370)
+    Promedio: 59.93 ms | Mediana: 58.70 ms | DE (ddof=1): 23.00 ms
+    Minimo:   7.80 ms | Maximo:  148.30 ms | P95: 94.60 ms
+    FPS equivalentes (1000 / promedio): 16.69 FPS
+  Sobrecarga estimada web (RTT - servidor) (n = 370)
+    Promedio: 19.43 ms | Mediana: 16.71 ms | DE (ddof=1): 11.52 ms
+    Minimo:   5.43 ms | Maximo:  82.67 ms | P95: 41.99 ms
+  Tiempo total en servidor (FastAPI -> predict) (n = 370)
+    Promedio: 40.50 ms | Mediana: 42.01 ms | DE (ddof=1): 17.76 ms
+    Minimo:   1.24 ms | Maximo:  79.62 ms | P95: 62.58 ms
+    FPS equivalentes (1000 / promedio): 24.69 FPS
+    Desglose · Decodificacion JPEG + RGB (n = 370)
+    Promedio: 1.35 ms | Mediana: 1.24 ms | DE (ddof=1): 0.44 ms
+    Minimo:   0.86 ms | Maximo:  2.88 ms | P95: 2.42 ms
+    Desglose · MediaPipe (landmarks) (n = 370)
+    Promedio: 37.47 ms | Mediana: 39.18 ms | DE (ddof=1): 17.19 ms
+    Minimo:   0.00 ms | Maximo:  68.68 ms | P95: 58.44 ms
+    Desglose · Inferencia Keras (todos los cuadros) (n = 370)
+    Promedio: 0.26 ms | Mediana: 0.00 ms | DE (ddof=1): 0.85 ms
+    Minimo:   0.00 ms | Maximo:  4.88 ms | P95: 2.49 ms
+    Desglose · Inferencia Keras (solo cuadros activos) (n = 34)
+    Promedio: 2.80 ms | Mediana: 2.64 ms | DE (ddof=1): 0.88 ms
+    Minimo:   1.79 ms | Maximo:  4.88 ms | P95: 4.64 ms
+  Servidor · Ciclo completo (con inferencia activa) (n = 34)
+    Promedio: 48.17 ms | Mediana: 46.07 ms | DE (ddof=1): 11.56 ms
+    Minimo:   37.07 ms | Maximo:  79.62 ms | P95: 69.87 ms
+    FPS equivalentes (1000 / promedio): 20.76 FPS
+  Servidor · Solo vision/filtros (sin inferencia) (n = 336)
+    Promedio: 39.72 ms | Mediana: 41.84 ms | DE (ddof=1): 18.11 ms
+    Minimo:   1.24 ms | Maximo:  74.08 ms | P95: 62.10 ms
+    FPS equivalentes (1000 / promedio): 25.17 FPS
+  Intervalo efectivo entre cuadros consecutivos (n = 369)
+    Promedio: 246.91 ms | Mediana: 246.50 ms | DE (ddof=1): 23.52 ms
+    Minimo:   190.61 ms | Maximo:  337.01 ms | P95: 282.73 ms
+    FPS equivalentes (1000 / promedio): 4.05 FPS
+
+--- 2. Distribucion de Estados (estabilizacion en vivo) ---
+  Estado final combinado (n = 370):
+    - collecting       124 ( 33.5%)
+    - disabled          82 ( 22.2%)
+    - idle              73 ( 19.7%)
+    - cooldown          50 ( 13.5%)
+    - entering          31 (  8.4%)
+    - recognized        10 (  2.7%)
+  Estado MLP estatico (n = 370):
+    - disabled         370 (100.0%)
+  Estado Bi-LSTM dinamico (n = 370):
+    - collecting       124 ( 33.5%)
+    - idle              73 ( 19.7%)
+    - no_hand           56 ( 15.1%)
+    - cooldown          50 ( 13.5%)
+    - entering          31 (  8.4%)
+    - uncertain         24 (  6.5%)
+    - recognized        10 (  2.7%)
+    - out_of_zone        2 (  0.5%)
+
+--- 3. Detecciones Confirmadas (total = 10) ---
+  #   Hora         t(s)   Modo     Motor    Etiqueta   Conf     Margen   Votos  Mov
+  1   15:56:28.747   5.67  dynamic  dynamic  HOLA       0.9641   0.9463   2      0.0524
+  2   15:56:36.904  13.82  dynamic  dynamic  MI         0.9631   0.9541   2      0.0179
+  3   15:56:41.261  18.18  dynamic  dynamic  NOMBRE     0.9601   0.9545   2      0.0155
+  4   15:56:49.475  26.39  dynamic  dynamic  SI         0.9727   0.9701   2      0.0452
+  5   15:57:02.866  39.79  dynamic  dynamic  NO         0.7828   0.9090   5      0.0156
+  6   15:57:18.684  55.60  dynamic  dynamic  MAMA       0.9573   0.9393   2      0.0170
+  7   15:57:27.934  64.85  dynamic  dynamic  PAPA       0.8967   0.8680   2      0.0168
+  8   15:57:37.985  74.90  dynamic  dynamic  GRACIAS    0.9411   0.9282   2      0.0192
+  9   15:57:48.094  85.01  dynamic  dynamic  NOMBRE     0.7882   0.6995   3      0.0170
+  10  15:57:54.221  91.14  dynamic  dynamic  TU         0.7531   0.8785   4      0.0306
+
+--- 4. Texto Acumulado en Interfaz al Detener ---
+  HOLA MI NOMBRE SI NO MAMA PAPA GRACIAS NOMBRE TU
+========================================================================

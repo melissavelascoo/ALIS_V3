@@ -1,127 +1,158 @@
 import numpy as np
 import pandas as pd
 
-from paths import MLP_CLEAN_CSV, MLP_SPLITS_DIR
+from paths import MLP_DATASET_DIR, MLP_SPLITS_DIR
 
-# ============================================================
-# 1. CONFIGURACION (PARTICION CRONOLOGICA POR BLOQUES)
-# ============================================================
+clean_csv = MLP_DATASET_DIR / "landmarks_clean.csv"
 
-TRAIN_RATIO = 0.70
-VAL_RATIO = 0.15
-TEST_RATIO = 0.15
+# CONFIGURACION LOSO (LEAVE-ONE-SIGNER-OUT, K = 10)
+# Orden canonico de sesiones/voluntarios (se detectan automaticamente si hay mas/menos)
+PREFERRED_SESSIONS = [
+    "P01", "P02", "P03", "P04", "P05",
+    "P06", "P07", "P08", "P09", "P10",
+]
+
+# Si es None, genera todos los pliegues LOSO (0 a N-1).
+# Tambien puedes pasar una lista de indices, ej. [0, 1], para probar rapido.
+SELECTED_FOLDS = None
+
+# Si True, guarda cada pliegue en subcarpetas fold_01..fold_10 con train.csv, val.csv y test.csv.
+# Si False, solo valida y muestra el resumen de los pliegues sin escribir archivos.
+SAVE_FOLD_CSVS = True
 
 META_COLS = ["label", "session", "image_file", "handedness"]
 FEATURE_COLS = [f"{axis}{i}" for i in range(21) for axis in ("x", "y", "z")]
 EXPECTED_COLS = META_COLS + FEATURE_COLS  # 67 columnas totales
 
 
-def extract_timestamp_from_filename(filename):
-    """Extrae el timestamp numerico desde '<sesion>_<handedness>_<timestamp>.jpg'."""
-    stem = str(filename).rsplit(".", 1)[0]
-    last_token = stem.rsplit("_", 1)[-1]
-    return int(last_token) if last_token.isdigit() else -1
+def get_ordered_sessions(df: pd.DataFrame) -> list[str]:
+    """Ordena las sesiones respetando PREFERRED_SESSIONS y anexando cualquier otra."""
+    present = set(df["session"].astype(str).str.strip().unique())
+    ordered = [s for s in PREFERRED_SESSIONS if s in present]
+    extras = sorted(present - set(ordered))
+    return ordered + extras
 
 
-# ============================================================
-# 2. CARGA Y VALIDACION INICIAL
-# ============================================================
+def validate_partition_integrity(
+    train_df: pd.DataFrame,
+    val_df: pd.DataFrame,
+    test_df: pd.DataFrame,
+    all_labels: set[str],
+    fold_id: int,
+) -> None:
+    """Verifica que no haya fuga de sesion/voluntario ni clases faltantes."""
+    if train_df.empty or val_df.empty or test_df.empty:
+        raise ValueError(f"[Fold {fold_id}] Alguna particion quedo vacia.")
 
-if not MLP_CLEAN_CSV.exists():
-    raise FileNotFoundError(
-        f"No se encontro el dataset limpio en: {MLP_CLEAN_CSV}\n"
-        "Ejecuta primero preprocess.py."
-    )
+    s_train = set(train_df["session"].unique())
+    s_val = set(val_df["session"].unique())
+    s_test = set(test_df["session"].unique())
 
-MLP_SPLITS_DIR.mkdir(parents=True, exist_ok=True)
-df = pd.read_csv(MLP_CLEAN_CSV)
-
-if df.empty:
-    raise ValueError("El dataset limpio esta vacio.")
-
-missing_cols = [col for col in EXPECTED_COLS if col not in df.columns]
-if missing_cols:
-    raise ValueError(
-        f"El dataset no tiene el esquema de 63 coordenadas (67 columnas).\n"
-        f"Columnas faltantes: {missing_cols[:10]} (total: {len(missing_cols)})."
-    )
-
-if not np.all(np.isfinite(df[FEATURE_COLS].to_numpy(dtype=np.float32))):
-    raise ValueError("Las caracteristicas contienen valores NaN o infinitos.")
-
-if not abs(TRAIN_RATIO + VAL_RATIO + TEST_RATIO - 1.0) < 1e-6:
-    raise ValueError("Las proporciones de Train, Val y Test deben sumar 1.0.")
-
-
-# ============================================================
-# 3. PARTICION POR BLOQUES TEMPORALES (TIME_BLOCKS)
-# ============================================================
-
-train_parts, val_parts, test_parts = [], [], []
-
-for (_, _), group in df.groupby(["label", "session"], sort=False):
-    group = group.copy()
-    group["_ts"] = group["image_file"].map(extract_timestamp_from_filename)
-
-    # Ordenar cronologicamente para no mezclar frames consecutivos
-    if (group["_ts"] >= 0).all():
-        group = group.sort_values("_ts", kind="stable")
-
-    group = group.drop(columns=["_ts"]).reset_index(drop=True)
-    n = len(group)
-
-    if n < 5:
-        train_parts.append(group)
-        continue
-
-    i_train = int(n * TRAIN_RATIO)
-    i_val = int(n * (TRAIN_RATIO + VAL_RATIO))
-
-    if i_train < 1 or i_val <= i_train or i_val >= n:
-        train_parts.append(group)
-        continue
-
-    train_parts.append(group.iloc[:i_train])
-    val_parts.append(group.iloc[i_train:i_val])
-    test_parts.append(group.iloc[i_val:])
-
-if not train_parts or not val_parts or not test_parts:
-    raise ValueError(
-        "No hay suficientes muestras por clase/sesion para generar las 3 particiones."
-    )
-
-train_df = pd.concat(train_parts, ignore_index=True)
-val_df = pd.concat(val_parts, ignore_index=True)
-test_df = pd.concat(test_parts, ignore_index=True)
-
-
-# ============================================================
-# 4. VALIDACION DE COBERTURA DE CLASES
-# ============================================================
-
-all_labels = set(df["label"].unique())
-for name, part in [("Train", train_df), ("Validation", val_df), ("Test", test_df)]:
-    missing_labels = all_labels - set(part["label"].unique())
-    if missing_labels:
-        raise ValueError(
-            f"{name} no contiene las siguientes clases: {sorted(missing_labels)}."
+    if (s_train & s_val) or (s_train & s_test) or (s_val & s_test):
+        raise RuntimeError(
+            f"[Fold {fold_id}] Fuga de datos detectada entre sesiones: "
+            f"Train={sorted(s_train)}, Val={sorted(s_val)}, Test={sorted(s_test)}"
         )
 
+    for name, part in [("Train", train_df), ("Validation", val_df), ("Test", test_df)]:
+        missing = all_labels - set(part["label"].unique())
+        if missing:
+            raise ValueError(
+                f"[Fold {fold_id}] {name} no contiene las clases: {sorted(missing)}."
+            )
 
-# ============================================================
-# 5. GUARDAR PARTICIONES Y REPORTE
-# ============================================================
 
-train_path = MLP_SPLITS_DIR / "train.csv"
-val_path = MLP_SPLITS_DIR / "val.csv"
-test_path = MLP_SPLITS_DIR / "test.csv"
+def run_loso_split() -> None:
+    if not clean_csv.exists():
+        raise FileNotFoundError(
+            f"No se encontro el dataset limpio en: {clean_csv}\n"
+            "Ejecuta primero preprocess.py."
+        )
 
-train_df.to_csv(train_path, index=False)
-val_df.to_csv(val_path, index=False)
-test_df.to_csv(test_path, index=False)
+    df = pd.read_csv(clean_csv)
+    if df.empty:
+        raise ValueError("El dataset limpio esta vacio.")
 
-print("=== PARTICION COMPLETADA (time_blocks) ===")
-print(f"Total: {len(df)} filas | Caracteristicas: {len(FEATURE_COLS)}")
-print(f"Train: {len(train_df)} ({len(train_df)/len(df)*100:.2f}%) -> {train_path}")
-print(f"Val:   {len(val_df)} ({len(val_df)/len(df)*100:.2f}%) -> {val_path}")
-print(f"Test:  {len(test_df)} ({len(test_df)/len(df)*100:.2f}%) -> {test_path}")
+    missing_cols = [col for col in EXPECTED_COLS if col not in df.columns]
+    if missing_cols:
+        raise ValueError(
+            f"El dataset no tiene las 67 columnas esperadas.\n"
+            f"Faltantes: {missing_cols[:10]} (total: {len(missing_cols)})."
+        )
+
+    df["label"] = df["label"].astype(str).str.strip().str.upper()
+    df["session"] = df["session"].astype(str).str.strip()
+
+    feat_matrix = df[FEATURE_COLS].to_numpy(dtype=np.float32)
+    if not np.all(np.isfinite(feat_matrix)):
+        raise ValueError("Las caracteristicas contienen valores NaN o infinitos.")
+
+    sessions = get_ordered_sessions(df)
+    n_sessions = len(sessions)
+    if n_sessions < 3:
+        raise ValueError(
+            f"Se necesitan al menos 3 sesiones para LOSO (Train/Val/Test). Encontradas: {n_sessions}"
+        )
+
+    all_labels = set(df["label"].unique())
+    if SAVE_FOLD_CSVS:
+        MLP_SPLITS_DIR.mkdir(parents=True, exist_ok=True)
+
+    fold_indices = (
+        list(range(n_sessions))
+        if SELECTED_FOLDS is None
+        else [i for i in SELECTED_FOLDS if 0 <= i < n_sessions]
+    )
+    if not fold_indices:
+        raise ValueError("SELECTED_FOLDS no contiene indices de pliegue validos.")
+
+    print("=" * 65)
+    print(f"PARTICION LOSO (LEAVE-ONE-SIGNER-OUT) | K = {n_sessions} SESIONES")
+    print("=" * 65)
+    print(f"Sesiones ({n_sessions}): {sessions}")
+    print(f"Clases ({len(all_labels)}): {sorted(all_labels)}")
+    print(f"Total filas limpias: {len(df)}\n")
+
+    for fold_idx in fold_indices:
+        # En cada ronda:
+        # - test_sess: voluntario evaluado como no visto
+        # - val_sess: siguiente voluntario en rotacion para validacion/early stopping
+        # - train_sessions: los (K - 2) voluntarios restantes
+        test_sess = sessions[fold_idx]
+        val_sess = sessions[(fold_idx + 1) % n_sessions]
+        train_sessions = [
+            s for s in sessions if s != test_sess and s != val_sess
+        ]
+
+        train_df = df[df["session"].isin(train_sessions)].reset_index(drop=True)
+        val_df = df[df["session"] == val_sess].reset_index(drop=True)
+        test_df = df[df["session"] == test_sess].reset_index(drop=True)
+
+        validate_partition_integrity(
+            train_df=train_df,
+            val_df=val_df,
+            test_df=test_df,
+            all_labels=all_labels,
+            fold_id=fold_idx + 1,
+        )
+
+        fold_dir = MLP_SPLITS_DIR / f"fold_{fold_idx + 1:02d}_test_{test_sess}"
+        if SAVE_FOLD_CSVS:
+            fold_dir.mkdir(parents=True, exist_ok=True)
+            train_df.to_csv(fold_dir / "train.csv", index=False)
+            val_df.to_csv(fold_dir / "val.csv", index=False)
+            test_df.to_csv(fold_dir / "test.csv", index=False)
+
+        print(
+            f"Fold {fold_idx + 1:02d} -> "
+            f"Train: {len(train_df):5d} ({len(train_sessions)} sess) | "
+            f"Val: {len(val_df):4d} ({val_sess}) | "
+            f"Test: {len(test_df):4d} ({test_sess})"
+        )
+
+    if SAVE_FOLD_CSVS:
+        print(f"\nPliegues guardados en: {MLP_SPLITS_DIR}")
+
+
+if __name__ == "__main__":
+    run_loso_split()

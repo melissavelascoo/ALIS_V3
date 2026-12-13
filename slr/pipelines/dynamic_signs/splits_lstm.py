@@ -1,21 +1,15 @@
 import json
-from collections import defaultdict
-from pathlib import Path
+import os
 import numpy as np
 
-from paths import (
-    LSTM_RAW_DIR,
-    LSTM_SPLITS_DIR,
-    LSTM_TRAIN_NPZ,
-    LSTM_VAL_NPZ,
-    LSTM_TEST_NPZ,
-)
+from paths import (LSTM_DATASET_DIR, LSTM_SPLITS_DIR)
 
+seq_raw_dir = LSTM_DATASET_DIR / "seq_videos_raw"
+train_npz = LSTM_SPLITS_DIR / "train.npz"
+val_npz = LSTM_SPLITS_DIR / "val.npz"
+test_npz = LSTM_SPLITS_DIR / "test.npz"
 
-# ============================================================
 # CONFIGURACION
-# ============================================================
-
 SEQUENCE_LENGTH = 30
 STATIC_FEATURES = 227
 NUM_FEATURES = STATIC_FEATURES * 2  # 454 (227 estaticas + 227 velocidad)
@@ -26,373 +20,225 @@ LEFT_HAND_PRESENCE_IDX = 225
 RIGHT_HAND_PRESENCE_IDX = 226
 MIN_VALID_HAND_RATIO = 0.35
 
+N_FOLDS = 10
 SEED = 42
-TEST_SIZE = 0.15
-VAL_SIZE = 0.15
+OUTPUT_FILENAME = "dataset_10fold.npz"
 
-# Directorio de salida
-Path(LSTM_SPLITS_DIR).mkdir(parents=True, exist_ok=True)
-
-
-# ============================================================
 # CARGA Y VALIDACION DE SECUENCIAS
-# ============================================================
-
 def load_sequence(sequence_dir):
     """
     Carga y valida una secuencia completa de 30 frames x 454 caracteristicas.
 
     Retorna:
-        (sequence, session_id) si es valida.
-        (None, None) si esta incompleta, corrupta o sin manos detectadas.
+        (sequence, session_id, source_name) si es valida.
+        (None, None, None) si esta incompleta, corrupta o sin manos detectadas.
     """
+    folder_name = os.path.basename(sequence_dir)
     session_id = "unknown"
-    metadata_path = sequence_dir / "metadata.json"
+    source_name = folder_name
+    metadata_path = os.path.join(sequence_dir, "metadata.json")
 
-    # 1. Validar metadata si existe
-    if metadata_path.exists():
+    if os.path.isfile(metadata_path):
         try:
             with open(metadata_path, "r", encoding="utf-8") as f:
                 metadata = json.load(f)
         except (OSError, json.JSONDecodeError):
-            return None, None
+            return None, None, None
 
         if not metadata.get("complete", False):
-            return None, None
+            return None, None, None
 
         meta_features = metadata.get("num_features")
         if meta_features is not None and meta_features != NUM_FEATURES:
-            return None, None
+            return None, None, None
 
         meta_len = metadata.get("sequence_length")
         if meta_len is not None and meta_len != SEQUENCE_LENGTH:
-            return None, None
+            return None, None, None
 
         session_id = str(metadata.get("session", "unknown")).strip() or "unknown"
+        source_name = str(metadata.get("source_file", folder_name)).strip() or folder_name
 
-    # 2. Cargar estrictamente los frames 0.npy .. 29.npy
     frames = []
-
     for frame_num in range(SEQUENCE_LENGTH):
-        frame_path = sequence_dir / f"{frame_num}.npy"
-
-        if not frame_path.is_file():
-            return None, None
+        frame_path = os.path.join(sequence_dir, f"{frame_num}.npy")
+        if not os.path.isfile(frame_path):
+            return None, None, None
 
         try:
             keypoints = np.load(frame_path, allow_pickle=False)
         except (OSError, ValueError):
-            return None, None
+            return None, None, None
 
         if keypoints.shape != (NUM_FEATURES,):
-            return None, None
+            return None, None, None
 
         if not np.all(np.isfinite(keypoints)):
-            return None, None
+            return None, None, None
 
         frames.append(keypoints.astype(np.float32))
 
     sequence = np.stack(frames, axis=0)
-
     if sequence.shape != (SEQUENCE_LENGTH, NUM_FEATURES):
-        return None, None
+        return None, None, None
 
-    # 3. Verificar presencia minima de manos en la secuencia
     has_left = sequence[:, LEFT_HAND_PRESENCE_IDX] > 0.5
     has_right = sequence[:, RIGHT_HAND_PRESENCE_IDX] > 0.5
     hand_ratio = float(np.mean(has_left | has_right))
 
     if hand_ratio < MIN_VALID_HAND_RATIO:
-        return None, None
+        return None, None, None
 
-    return sequence, session_id
+    return sequence, session_id, source_name
 
-
-# ============================================================
-# SEPARACION SIN FUGA DE DATOS POR CLASE
-# ============================================================
-
-def split_class_sequences(sequences, sessions, rng):
+# ASIGNACION ESTRATIFICADA DE PLIEGUES (10-FOLD)
+def assign_stratified_folds(y_arr, num_classes, n_folds, seed):
     """
-    Divide las secuencias de una clase en Train, Val y Test:
-      - Si existen >= 3 sesiones distintas: separa por sesiones completas
-        (evita que una misma sesion aparezca en train y test).
-      - Si existen < 3 sesiones: separa en bloques cronologicos contiguos.
+    Asigna un fold (0 .. n_folds - 1) a cada secuencia manteniendo:
+    - La proporcion de cada clase equilibrada (diferencia maxima de 1).
+    - El tamano total de cada fold equilibrado (diferencia maxima de 1).
     """
-    total = len(sequences)
+    rng = np.random.default_rng(seed)
+    folds = np.empty(len(y_arr), dtype=np.int32)
+    offset = 0
 
-    if total < 3:
-        raise ValueError(
-            "Cada clase necesita al menos 3 secuencias validas "
-            "para generar Train, Val y Test."
-        )
+    for label_idx in range(num_classes):
+        cls_indices = np.where(y_arr == label_idx)[0]
+        rng.shuffle(cls_indices)
+        for i, sample_idx in enumerate(cls_indices):
+            folds[sample_idx] = (offset + i) % n_folds
+        offset = (offset + len(cls_indices)) % n_folds
 
-    n_test_target = max(1, int(np.ceil(total * TEST_SIZE)))
-    n_val_target = max(1, int(np.ceil(total * VAL_SIZE)))
+    return folds
 
-    # Agrupar manteniendo el orden de aparicion de las sesiones
-    session_groups = defaultdict(list)
-    for seq, sess in zip(sequences, sessions):
-        session_groups[sess].append((seq, sess))
-
-    unique_sessions = list(session_groups.keys())
-
-    # Estrategia 1: Separacion por sesiones completas (>= 3 sesiones distintas)
-    if len(unique_sessions) >= 3:
-        shuffled_sessions = unique_sessions.copy()
-        rng.shuffle(shuffled_sessions)
-
-        test_sessions = []
-        val_sessions = []
-        remaining = shuffled_sessions.copy()
-
-        # Asignar sesiones a Test dejando al menos 2 sesiones para Val y Train
-        test_count = 0
-        while remaining and len(remaining) > 2 and (
-            not test_sessions or test_count < n_test_target
-        ):
-            sess = remaining.pop()
-            test_sessions.append(sess)
-            test_count += len(session_groups[sess])
-
-        # Asignar sesiones a Val dejando al menos 1 sesion para Train
-        val_count = 0
-        while remaining and len(remaining) > 1 and (
-            not val_sessions or val_count < n_val_target
-        ):
-            sess = remaining.pop()
-            val_sessions.append(sess)
-            val_count += len(session_groups[sess])
-
-        train_sessions = remaining
-
-        train_items = [item for s in train_sessions for item in session_groups[s]]
-        val_items = [item for s in val_sessions for item in session_groups[s]]
-        test_items = [item for s in test_sessions for item in session_groups[s]]
-
-        return train_items, val_items, test_items, "por_sesion"
-
-    # Estrategia 2: Bloques cronologicos contiguos DENTRO de cada sesion (< 3 sesiones)
-    train_items, val_items, test_items = [], [], []
-
-    for sess, items in session_groups.items():
-        n = len(items)
-        if n < 3:
-            # Si una sesion auxiliar tiene menos de 3 videos, va a Train
-            train_items.extend(items)
-            continue
-
-        n_test_s = max(1, int(np.ceil(n * TEST_SIZE)))
-        n_val_s = max(1, int(np.ceil(n * VAL_SIZE)))
-        n_train_s = n - n_val_s - n_test_s
-
-        if n_train_s < 1:
-            train_items.extend(items)
-            continue
-
-        train_items.extend(items[:n_train_s])
-        val_items.extend(items[n_train_s:n_train_s + n_val_s])
-        test_items.extend(items[n_train_s + n_val_s:])
-
-    if not train_items or not val_items or not test_items:
-        raise ValueError(
-            "No hay suficientes secuencias por sesion para generar Train, Val y Test."
-        )
-
-    return train_items, val_items, test_items, "cronologico_por_sesion"
-
-
-# ============================================================
 # PROCESAMIENTO DEL DATASET
-# ============================================================
+def create_stratified_splits():
+    raw_root = str(seq_raw_dir)
+    splits_root = str(LSTM_SPLITS_DIR)
 
-def create_splits():
-    raw_dir = Path(LSTM_RAW_DIR)
+    if not os.path.exists(raw_root):
+        raise FileNotFoundError(f"No existe el directorio: {raw_root}")
 
-    if not raw_dir.exists():
-        raise FileNotFoundError(f"No existe el directorio: {raw_dir}")
+    os.makedirs(splits_root, exist_ok=True)
+    output_path = os.path.join(splits_root, OUTPUT_FILENAME)
 
-    rng = np.random.default_rng(SEED)
-
-    action_dirs = sorted([
-        d for d in raw_dir.iterdir()
-        if d.is_dir()
-    ])
+    action_dirs = sorted(
+        [
+            os.path.join(raw_root, d)
+            for d in os.listdir(raw_root)
+            if os.path.isdir(os.path.join(raw_root, d))
+        ],
+        key=lambda p: os.path.basename(p).lower(),
+    )
 
     if len(action_dirs) < 2:
         raise RuntimeError("Se necesitan al menos dos carpetas de clases.")
 
-    X_train, Y_train, S_train = [], [], []
-    X_val, Y_val, S_val = [], [], []
-    X_test, Y_test, S_test = [], [], []
-
+    X_list, Y_list, S_list, SRC_list = [], [], [], []
     active_actions = []
-    total_valid = 0
     total_invalid = 0
     unique_session_ids = set()
 
     for action_dir in action_dirs:
-        action = action_dir.name
+        action = os.path.basename(action_dir)
 
         seq_folders = sorted(
             [
-                p for p in action_dir.iterdir()
-                if p.is_dir() and p.name.isdigit()
+                os.path.join(action_dir, d)
+                for d in os.listdir(action_dir)
+                if os.path.isdir(os.path.join(action_dir, d)) and d.isdigit()
             ],
-            key=lambda p: int(p.name),
+            key=lambda p: int(os.path.basename(p)),
         )
 
         class_sequences = []
         class_sessions = []
+        class_sources = []
         invalid_count = 0
 
-        print(f"\nProcesando clase: {action}")
-
         for seq_folder in seq_folders:
-            sequence, session_id = load_sequence(seq_folder)
-
+            sequence, session_id, source_name = load_sequence(seq_folder)
             if sequence is None:
                 invalid_count += 1
-                print(f"  [DESCARTADA] {action}/{seq_folder.name}")
+                print(f"  [DESCARTADA] {action}/{os.path.basename(seq_folder)}")
                 continue
 
             class_sequences.append(sequence)
             class_sessions.append(session_id)
+            class_sources.append(f"{action}/{source_name}")
             if session_id != "unknown":
                 unique_session_ids.add(session_id)
 
         total_invalid += invalid_count
 
         if len(class_sequences) == 0:
-            print(
-                f"  [OMITIDA] La clase '{action}' no tiene secuencias validas "
-                f"(descartadas: {invalid_count})."
-            )
+            print(f"  [OMITIDA] La clase '{action}' no tiene secuencias validas.")
             continue
 
-        if len(class_sequences) < 3:
+        if len(class_sequences) < N_FOLDS:
             raise RuntimeError(
-                f"La clase '{action}' tiene solamente {len(class_sequences)} secuencias validas. "
-                "Se necesitan al menos 3 para dividir en Train, Val y Test."
+                f"La clase '{action}' tiene solo {len(class_sequences)} secuencias validas. "
+                f"Se necesitan al menos {N_FOLDS} para Stratified {N_FOLDS}-Fold."
             )
 
         label_idx = len(active_actions)
         active_actions.append(action)
 
-        train_items, val_items, test_items, split_mode = split_class_sequences(
-            class_sequences,
-            class_sessions,
-            rng,
-        )
-
-        for seq, sess in train_items:
-            X_train.append(seq)
-            Y_train.append(label_idx)
-            S_train.append(sess)
-
-        for seq, sess in val_items:
-            X_val.append(seq)
-            Y_val.append(label_idx)
-            S_val.append(sess)
-
-        for seq, sess in test_items:
-            X_test.append(seq)
-            Y_test.append(label_idx)
-            S_test.append(sess)
-
-        total_valid += len(class_sequences)
-
-        print(
-            f"  Validas: {len(class_sequences)} | Descartadas: {invalid_count} | "
-            f"Modo: {split_mode}"
-        )
-        print(
-            f"  Train: {len(train_items)} | Val: {len(val_items)} | Test: {len(test_items)}"
-        )
+        X_list.extend(class_sequences)
+        Y_list.extend([label_idx] * len(class_sequences))
+        S_list.extend(class_sessions)
+        SRC_list.extend(class_sources)
 
     if len(active_actions) < 2:
-        raise RuntimeError(
-            "Se necesitan al menos dos clases con secuencias validas para entrenar."
-        )
+        raise RuntimeError("Se necesitan al menos dos clases con secuencias validas.")
 
-    # ========================================================
-    # CONVERSION A NUMPY
-    # ========================================================
-
-    X_train_arr = np.asarray(X_train, dtype=np.float32)
-    Y_train_arr = np.asarray(Y_train, dtype=np.int32)
-    S_train_arr = np.asarray(S_train)
-
-    X_val_arr = np.asarray(X_val, dtype=np.float32)
-    Y_val_arr = np.asarray(Y_val, dtype=np.int32)
-    S_val_arr = np.asarray(S_val)
-
-    X_test_arr = np.asarray(X_test, dtype=np.float32)
-    Y_test_arr = np.asarray(Y_test, dtype=np.int32)
-    S_test_arr = np.asarray(S_test)
-
+    X_arr = np.asarray(X_list, dtype=np.float32)
+    Y_arr = np.asarray(Y_list, dtype=np.int32)
+    S_arr = np.asarray(S_list)
+    SRC_arr = np.asarray(SRC_list)
     labels_arr = np.asarray(active_actions)
 
-    # ========================================================
-    # GUARDAR PARTICIONES
-    # ========================================================
+    folds_arr = assign_stratified_folds(Y_arr, len(active_actions), N_FOLDS, SEED)
 
     np.savez_compressed(
-        LSTM_TRAIN_NPZ,
-        x=X_train_arr,
-        y=Y_train_arr,
+        output_path,
+        x=X_arr,
+        y=Y_arr,
+        folds=folds_arr,
         labels=labels_arr,
-        sessions=S_train_arr,
+        sessions=S_arr,
+        sources=SRC_arr,
     )
 
-    np.savez_compressed(
-        LSTM_VAL_NPZ,
-        x=X_val_arr,
-        y=Y_val_arr,
-        labels=labels_arr,
-        sessions=S_val_arr,
-    )
-
-    np.savez_compressed(
-        LSTM_TEST_NPZ,
-        x=X_test_arr,
-        y=Y_test_arr,
-        labels=labels_arr,
-        sessions=S_test_arr,
-    )
-
-    # ========================================================
-    # RESUMEN
-    # ========================================================
-
-    print("\n" + "=" * 55)
-    print("RESUMEN DE LA PARTICION")
-    print("=" * 55)
-
+    # RESUMEN DE DISTRIBUCION (CLASE x FOLD)
+    print("\n" + "=" * 72)
+    print(f"RESUMEN STRATIFIED {N_FOLDS}-FOLD (80% TRAIN / 10% VAL / 10% TEST POR RONDA)")
+    print("=" * 72)
     print(f"Clases activas ({len(active_actions)}): {active_actions}")
-    print(f"Secuencias validas:     {total_valid}")
+    print(f"Secuencias validas:     {len(X_arr)}")
     print(f"Secuencias descartadas: {total_invalid}")
-    if len(unique_session_ids) < 2:
-        print(
-            "\n[ADVERTENCIA] Las secuencias disponibles pertenecen a una sola "
-            "sesion o no tienen identificador. La precision del conjunto "
-            "Hold-out no demuestra generalizacion entre sesiones distintas."
-        )
+    print(f"Sesiones unicas:        {len(unique_session_ids)}")
+    print(f"Forma de X:             {X_arr.shape}")
 
-    print("\nDIMENSIONES:")
-    print(f"Train: X={X_train_arr.shape}, y={Y_train_arr.shape}")
-    print(f"Val:   X={X_val_arr.shape}, y={Y_val_arr.shape}")
-    print(f"Test:  X={X_test_arr.shape}, y={Y_test_arr.shape}")
+    header = f"\n{'Clase':<12}" + "".join([f"F{f:<4}" for f in range(N_FOLDS)]) + "Total"
+    print(header)
+    print("-" * len(header))
 
-    print("\nARCHIVOS GUARDADOS:")
-    print(f"- {LSTM_TRAIN_NPZ}")
-    print(f"- {LSTM_VAL_NPZ}")
-    print(f"- {LSTM_TEST_NPZ}")
+    for label_idx, action in enumerate(active_actions):
+        counts = [
+            int(np.sum((Y_arr == label_idx) & (folds_arr == f)))
+            for f in range(N_FOLDS)
+        ]
+        row = f"{action:<12}" + "".join([f"{c:<5}" for c in counts]) + f"{sum(counts)}"
+        print(row)
 
+    print("-" * len(header))
+    fold_totals = [int(np.sum(folds_arr == f)) for f in range(N_FOLDS)]
+    total_row = f"{'TOTAL':<12}" + "".join([f"{t:<5}" for t in fold_totals]) + f"{sum(fold_totals)}"
+    print(total_row)
 
-# ============================================================
-# EJECUCION
-# ============================================================
+    print(f"\nArchivo guardado en: {output_path}")
+
 
 if __name__ == "__main__":
-    create_splits()
+    create_stratified_splits()

@@ -1,0 +1,199 @@
+========================================================================
+REPORTE DE PRUEBA EN TIEMPO REAL — PLATAFORMA WEB ALIS
+========================================================================
+ID de sesion:             web_test_20261212_155948_both_hybrid_prueba9
+Etiqueta:                 hybrid_prueba9
+Notas / condiciones:      mano_derecha
+Inicio:                   2026-12-12 15:59:48
+Fin:                      2026-12-12 16:01:29
+Duracion total:           101.11 s
+Modo inicial / usados:    both / both
+Cuadros totales:          400 (calentamiento descartado: 10 | medidos: 390)
+
+--- Entorno y Captura ---
+Sistema:                  Windows-10-10.0.26300-SP0
+Python:                   3.11.9 | CPUs logicos: 24
+Resolucion enviada:       640x360
+Intervalo frontend (ms):  180
+Navegador (User-Agent):   Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0
+
+--- Modelos Cargados y Parametros Activos ---
+MLP estatico:             loaded=True | clases=24 | archivo=model.h5
+Bi-LSTM dinamico:         loaded=True | clases=9 | archivo=model.h5 | seq=30
+Parametros:               mlp_threshold=0.78, static_window=5, static_min_consistent=4, static_min_margin=0.2, static_max_hand_speed=0.12, use_pose_zone_in_static=True, dynamic_threshold=0.75, dynamic_min_margin=0.2, min_dynamic_frames=10, min_dynamic_duration_s=0.75, dynamic_window_s=1.6, min_norm_motion=0.014, moving_frame_threshold=0.015, wrist_moving_speed=0.25, cooldown_s=1.2, auto_dynamic_threshold=0.82, auto_dynamic_min_margin=0.28, auto_static_hold_frames=4
+Privacidad:               No se almacenan imagenes, video ni landmarks faciales.
+
+--- 1. Eficiencia Temporal (Latencia sobre cuadros medidos) ---
+  Latencia total web (RTT: captura/JPEG + HTTP + servidor) (n = 390)
+    Promedio: 66.30 ms | Mediana: 64.00 ms | DE (ddof=1): 20.36 ms
+    Minimo:   6.40 ms | Maximo:  160.90 ms | P95: 104.36 ms
+    FPS equivalentes (1000 / promedio): 15.08 FPS
+  Sobrecarga estimada web (RTT - servidor) (n = 390)
+    Promedio: 19.88 ms | Mediana: 16.23 ms | DE (ddof=1): 12.61 ms
+    Minimo:   5.13 ms | Maximo:  101.33 ms | P95: 46.15 ms
+  Tiempo total en servidor (FastAPI -> predict) (n = 390)
+    Promedio: 46.42 ms | Mediana: 45.62 ms | DE (ddof=1): 12.52 ms
+    Minimo:   1.22 ms | Maximo:  72.21 ms | P95: 63.47 ms
+    FPS equivalentes (1000 / promedio): 21.54 FPS
+    Desglose · Decodificacion JPEG + RGB (n = 390)
+    Promedio: 1.36 ms | Mediana: 1.31 ms | DE (ddof=1): 0.42 ms
+    Minimo:   0.87 ms | Maximo:  3.06 ms | P95: 2.37 ms
+    Desglose · MediaPipe (landmarks) (n = 390)
+    Promedio: 42.90 ms | Mediana: 42.08 ms | DE (ddof=1): 11.92 ms
+    Minimo:   0.00 ms | Maximo:  67.82 ms | P95: 58.45 ms
+    Desglose · Inferencia Keras (todos los cuadros) (n = 390)
+    Promedio: 0.45 ms | Mediana: 0.53 ms | DE (ddof=1): 0.57 ms
+    Minimo:   0.00 ms | Maximo:  3.96 ms | P95: 1.07 ms
+    Desglose · Inferencia Keras (solo cuadros activos) (n = 211)
+    Promedio: 0.82 ms | Mediana: 0.68 ms | DE (ddof=1): 0.54 ms
+    Minimo:   0.50 ms | Maximo:  3.96 ms | P95: 2.00 ms
+  Servidor · Ciclo completo (con inferencia activa) (n = 211)
+    Promedio: 47.64 ms | Mediana: 45.96 ms | DE (ddof=1): 9.95 ms
+    Minimo:   34.06 ms | Maximo:  72.21 ms | P95: 62.69 ms
+    FPS equivalentes (1000 / promedio): 20.99 FPS
+  Servidor · Solo vision/filtros (sin inferencia) (n = 179)
+    Promedio: 44.98 ms | Mediana: 45.19 ms | DE (ddof=1): 14.90 ms
+    Minimo:   1.22 ms | Maximo:  71.23 ms | P95: 64.86 ms
+    FPS equivalentes (1000 / promedio): 22.23 FPS
+  Intervalo efectivo entre cuadros consecutivos (n = 389)
+    Promedio: 252.51 ms | Mediana: 249.49 ms | DE (ddof=1): 20.62 ms
+    Minimo:   193.78 ms | Maximo:  343.50 ms | P95: 290.96 ms
+    FPS equivalentes (1000 / promedio): 3.96 FPS
+
+--- 2. Distribucion de Estados (estabilizacion en vivo) ---
+  Estado final combinado (n = 390):
+    - idle             109 ( 27.9%)
+    - recognized       102 ( 26.2%)
+    - collecting        59 ( 15.1%)
+    - stabilizing       51 ( 13.1%)
+    - no_hand           27 (  6.9%)
+    - entering          21 (  5.4%)
+    - cooldown          10 (  2.6%)
+    - suppressed         9 (  2.3%)
+    - out_of_zone        2 (  0.5%)
+  Estado MLP estatico (n = 390):
+    - recognized       100 ( 25.6%)
+    - suppressed        78 ( 20.0%)
+    - stabilizing       68 ( 17.4%)
+    - no_hand           49 ( 12.6%)
+    - out_of_zone       46 ( 11.8%)
+    - uncertain         32 (  8.2%)
+    - moving            17 (  4.4%)
+  Estado Bi-LSTM dinamico (n = 390):
+    - idle             257 ( 65.9%)
+    - collecting        62 ( 15.9%)
+    - no_hand           27 (  6.9%)
+    - entering          21 (  5.4%)
+    - cooldown          10 (  2.6%)
+    - uncertain          9 (  2.3%)
+    - recognized         2 (  0.5%)
+    - out_of_zone        2 (  0.5%)
+
+--- 3. Detecciones Confirmadas (total = 102) ---
+  #   Hora         t(s)   Modo     Motor    Etiqueta   Conf     Margen   Votos  Mov
+  1   15:59:55.499   7.02  both     dynamic  HOLA       0.9529   0.9542   2      0.0255
+  2   16:00:15.268  26.79  both     dynamic  MI         0.9694   0.9632   2      0.0143
+  3   16:00:23.680  35.20  both     static   C          0.9987   0.9978   5      -
+  4   16:00:25.160  36.68  both     static   C          0.9961   0.9939   5      -
+  5   16:00:25.385  36.90  both     static   C          0.9965   0.9942   5      -
+  6   16:00:25.618  37.14  both     static   C          0.9973   0.9956   5      -
+  7   16:00:25.858  37.38  both     static   C          0.9974   0.9959   5      -
+  8   16:00:26.088  37.61  both     static   C          0.9970   0.9955   5      -
+  9   16:00:28.718  40.24  both     static   C          0.9977   0.9961   5      -
+  10  16:00:28.964  40.48  both     static   C          0.9975   0.9956   5      -
+  11  16:00:29.207  40.72  both     static   C          0.9973   0.9953   5      -
+  12  16:00:29.446  40.96  both     static   C          0.9974   0.9955   5      -
+  13  16:00:29.693  41.21  both     static   C          0.9975   0.9957   5      -
+  14  16:00:31.206  42.72  both     static   C          0.9976   0.9958   5      -
+  15  16:00:31.465  42.98  both     static   C          0.9976   0.9958   5      -
+  16  16:00:31.695  43.21  both     static   C          0.9972   0.9951   5      -
+  17  16:00:31.947  43.46  both     static   C          0.9976   0.9958   5      -
+  18  16:00:32.194  43.71  both     static   C          0.9980   0.9966   5      -
+  19  16:00:32.444  43.96  both     static   C          0.9982   0.9972   5      -
+  20  16:00:32.704  44.22  both     static   C          0.9983   0.9975   5      -
+  21  16:00:33.014  44.53  both     static   C          0.9986   0.9980   5      -
+  22  16:00:33.282  44.80  both     static   C          0.9988   0.9982   5      -
+  23  16:00:33.590  45.11  both     static   C          0.9989   0.9985   5      -
+  24  16:00:33.851  45.37  both     static   C          0.9990   0.9985   5      -
+  25  16:00:37.781  49.30  both     static   C          0.9979   0.9962   5      -
+  26  16:00:38.019  49.54  both     static   C          0.9979   0.9963   5      -
+  27  16:00:38.257  49.77  both     static   C          0.9979   0.9964   5      -
+  28  16:00:38.555  50.07  both     static   C          0.9982   0.9970   5      -
+  29  16:00:38.791  50.31  both     static   C          0.9984   0.9975   5      -
+  30  16:00:39.026  50.54  both     static   C          0.9988   0.9982   5      -
+  31  16:00:39.268  50.79  both     static   C          0.9985   0.9976   5      -
+  32  16:00:40.863  52.38  both     static   C          0.9854   0.9720   5      -
+  33  16:00:41.121  52.64  both     static   C          0.9825   0.9662   5      -
+  34  16:00:41.380  52.90  both     static   C          0.9824   0.9661   5      -
+  35  16:00:41.651  53.17  both     static   C          0.9868   0.9747   5      -
+  36  16:00:43.488  55.01  both     static   C          0.9986   0.9975   5      -
+  37  16:00:43.749  55.27  both     static   C          0.9990   0.9984   5      -
+  38  16:00:44.041  55.56  both     static   C          0.9990   0.9984   5      -
+  39  16:00:44.298  55.82  both     static   C          0.9990   0.9984   5      -
+  40  16:00:44.564  56.08  both     static   C          0.9990   0.9985   5      -
+  41  16:00:46.131  57.65  both     static   C          0.9814   0.9636   5      -
+  42  16:00:46.401  57.92  both     static   C          0.9753   0.9513   5      -
+  43  16:00:46.668  58.19  both     static   C          0.9720   0.9447   5      -
+  44  16:00:46.918  58.44  both     static   C          0.9712   0.9431   5      -
+  45  16:00:47.164  58.68  both     static   C          0.9749   0.9505   5      -
+  46  16:00:47.422  58.94  both     static   C          0.9512   0.9029   5      -
+  47  16:00:47.706  59.22  both     static   C          0.9547   0.9099   5      -
+  48  16:00:47.974  59.49  both     static   C          0.9331   0.8668   5      -
+  49  16:00:48.271  59.79  both     static   C          0.9033   0.8073   5      -
+  50  16:00:48.530  60.05  both     static   C          0.8792   0.7592   5      -
+  51  16:00:48.780  60.30  both     static   C          0.8835   0.7677   5      -
+  52  16:00:49.061  60.58  both     static   C          0.8666   0.7340   5      -
+  53  16:00:49.317  60.83  both     static   C          0.8686   0.7380   5      -
+  54  16:00:55.335  66.85  both     static   C          0.9558   0.9129   5      -
+  55  16:00:58.264  69.78  both     static   C          0.9462   0.8929   5      -
+  56  16:00:58.506  70.02  both     static   C          0.9263   0.8532   5      -
+  57  16:00:58.743  70.26  both     static   C          0.9259   0.8523   5      -
+  58  16:00:58.983  70.50  both     static   C          0.9244   0.8495   5      -
+  59  16:00:59.225  70.74  both     static   C          0.9317   0.8639   5      -
+  60  16:01:05.029  76.55  both     static   S          1.0000   1.0000   5      -
+  61  16:01:05.303  76.82  both     static   S          1.0000   1.0000   5      -
+  62  16:01:05.595  77.11  both     static   S          1.0000   1.0000   5      -
+  63  16:01:05.876  77.39  both     static   S          1.0000   1.0000   5      -
+  64  16:01:06.147  77.67  both     static   S          0.8000   0.6000   4      -
+  65  16:01:06.901  78.42  both     static   A          0.7999   0.5998   4      -
+  66  16:01:07.131  78.65  both     static   A          0.9999   0.9998   5      -
+  67  16:01:07.407  78.93  both     static   A          0.9999   0.9998   5      -
+  68  16:01:07.685  79.20  both     static   A          0.9999   0.9998   5      -
+  69  16:01:07.942  79.46  both     static   A          0.9999   0.9999   5      -
+  70  16:01:08.220  79.74  both     static   A          0.9999   0.9998   5      -
+  71  16:01:08.473  79.99  both     static   A          0.7999   0.6879   4      -
+  72  16:01:10.062  81.58  both     static   S          0.9753   0.9567   5      -
+  73  16:01:10.337  81.86  both     static   S          0.9756   0.9546   5      -
+  74  16:01:10.583  82.10  both     static   S          0.9702   0.9423   5      -
+  75  16:01:10.854  82.37  both     static   S          0.9643   0.9299   5      -
+  76  16:01:11.172  82.69  both     static   S          0.9606   0.9226   5      -
+  77  16:01:11.445  82.96  both     static   S          0.9609   0.9239   5      -
+  78  16:01:11.704  83.22  both     static   S          0.7801   0.6964   4      -
+  79  16:01:11.971  83.49  both     static   S          0.7881   0.7045   4      -
+  80  16:01:13.244  84.76  both     static   X          0.9628   0.9357   5      -
+  81  16:01:13.501  85.02  both     static   X          0.9584   0.9271   5      -
+  82  16:01:13.769  85.29  both     static   X          0.9548   0.9197   5      -
+  83  16:01:14.018  85.54  both     static   X          0.9530   0.9156   5      -
+  84  16:01:14.262  85.78  both     static   X          0.9584   0.9247   5      -
+  85  16:01:15.278  86.80  both     static   D          0.7995   0.6000   4      -
+  86  16:01:15.524  87.04  both     static   D          0.9976   0.9957   5      -
+  87  16:01:15.770  87.29  both     static   D          0.9996   0.9994   5      -
+  88  16:01:16.043  87.56  both     static   D          0.9997   0.9996   5      -
+  89  16:01:16.269  87.79  both     static   D          0.9999   0.9998   5      -
+  90  16:01:16.519  88.04  both     static   D          0.9999   0.9998   5      -
+  91  16:01:16.755  88.27  both     static   D          0.8009   0.7162   4      -
+  92  16:01:23.024  94.54  both     static   R          0.8366   0.6759   5      -
+  93  16:01:23.305  94.82  both     static   R          0.8521   0.7064   5      -
+  94  16:01:23.563  95.08  both     static   R          0.8603   0.7226   5      -
+  95  16:01:23.821  95.34  both     static   R          0.8660   0.7340   5      -
+  96  16:01:24.080  95.60  both     static   R          0.8802   0.7622   5      -
+  97  16:01:24.323  95.84  both     static   R          0.8322   0.6672   5      -
+  98  16:01:25.519  97.04  both     static   A          0.9615   0.9231   5      -
+  99  16:01:25.756  97.27  both     static   A          0.9998   0.9996   5      -
+  100 16:01:26.004  97.52  both     static   A          0.9999   0.9998   5      -
+  101 16:01:26.242  97.76  both     static   A          0.9999   0.9999   5      -
+  102 16:01:26.477  98.00  both     static   A          0.9999   0.9999   5      -
+
+--- 4. Texto Acumulado en Interfaz al Detener ---
+  HOLA MI CCCSASXDRA
+========================================================================

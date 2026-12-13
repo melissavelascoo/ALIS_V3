@@ -1,32 +1,30 @@
 import json
+import os
+import re
 import shutil
 from datetime import datetime
-
 import cv2
 import mediapipe as mp
 import numpy as np
 
-from paths import LSTM_VIDEOS_DIR, LSTM_RAW_DIR
+from paths import LSTM_DATASET_DIR
 
+raw_videos_dir = LSTM_DATASET_DIR / "raw_videos"
+seq_videos_raw = LSTM_DATASET_DIR / "seq_videos_raw"
 
-# ============================================================
 # CONFIGURACION (IDENTICA A INFERENCIA EN TIEMPO REAL)
-# ============================================================
-
 SEQUENCE_LENGTH = 30
 MIN_DET_CONF = 0.5
 MIN_TRK_CONF = 0.5
 MIN_VALID_HAND_RATIO = 0.35
+VIDEO_EXTS = {".avi", ".mp4", ".mov", ".mkv", ".wmv", ".m4v"}
 
 NOSE_INDEX = 1
 LEFT_EYE_OUTER = 33
 RIGHT_EYE_OUTER = 263
-
 FACE_EXPR_INDICES = (
-    70, 105, 107,
-    300, 334, 336,
-    159, 145,
-    386, 374,
+    70, 105, 107, 300, 334, 336,
+    159, 145, 386, 374,
     61, 291, 13, 14, 0, 17, 78, 308,
 )
 
@@ -37,16 +35,105 @@ HAND_FEATURES = 21 * 3 + 3 + 3                 # 69
 INTER_HAND_FEATURES = 4                        # 4
 PRESENCE_FEATURES = 4                          # 4
 STATIC_FEATURES = (
-    FACE_FEATURES + BODY_FEATURES + HAND_FEATURES * 2 + INTER_HAND_FEATURES + PRESENCE_FEATURES
+    FACE_FEATURES
+    + BODY_FEATURES
+    + HAND_FEATURES * 2
+    + INTER_HAND_FEATURES
+    + PRESENCE_FEATURES
 )  # 227
 TOTAL_FEATURES = STATIC_FEATURES * 2           # 454
 
 mp_holistic = mp.solutions.holistic
 
 
-# ============================================================
-# FUNCIONES DE EXTRACCION (454 CARACTERISTICAS)
-# ============================================================
+def parse_clip_name(stem, fallback_index):
+    """
+    Parsea nombres tipo 'SI-01-01' -> (action_prefix, seq_num, global_num).
+    Si no coincide con el patron, usa un indice correlativo limpio.
+    """
+    match = re.match(r"^([A-Za-z0-9_]+)-(\d+)-(\d+)$", stem.strip())
+    if match:
+        prefix = match.group(1).lower()
+        seq_num = int(match.group(2))
+        global_num = int(match.group(3))
+        return prefix, seq_num, global_num
+    return stem.strip().lower(), fallback_index, fallback_index
+
+
+def find_video_file(seq_dir):
+    for ext in (".avi", ".mp4", ".mov", ".mkv", ".wmv", ".m4v"):
+        candidate = os.path.join(seq_dir, f"video{ext}")
+        if os.path.isfile(candidate):
+            return candidate
+    matches = []
+    for name in sorted(os.listdir(seq_dir), key=str.lower):
+        full = os.path.join(seq_dir, name)
+        if os.path.isfile(full) and os.path.splitext(name)[1].lower() in VIDEO_EXTS:
+            matches.append(full)
+    return matches[0] if matches else None
+
+
+def collect_video_items(action_dir):
+    """
+    Recolecta videos ya sea como archivos directos en la carpeta de la clase
+    (ej. SI/SI-01-01.mp4) o dentro de subcarpetas numericas (ej. SI/0/video.mp4).
+    Retorna lista de tuplas: (video_path, seq_folder_name, seq_num, global_num, src_meta_path).
+    """
+    items = []
+
+    direct_videos = []
+    sub_dirs = []
+    for entry in os.listdir(action_dir):
+        full = os.path.join(action_dir, entry)
+        if os.path.isfile(full) and os.path.splitext(entry)[1].lower() in VIDEO_EXTS:
+            direct_videos.append(full)
+        elif os.path.isdir(full) and entry.isdigit():
+            sub_dirs.append(full)
+
+    direct_videos.sort(key=lambda p: os.path.basename(p).lower())
+    for idx, vpath in enumerate(direct_videos, start=1):
+        stem = os.path.splitext(os.path.basename(vpath))[0]
+        _, seq_num, global_num = parse_clip_name(stem, idx)
+        folder_name = f"{seq_num:02d}"
+        items.append((vpath, folder_name, seq_num, global_num, None))
+
+    sub_dirs.sort(key=lambda p: int(os.path.basename(p)))
+    for d in sub_dirs:
+        vpath = find_video_file(d)
+        if vpath is not None:
+            dir_name = os.path.basename(d)
+            seq_num = int(dir_name)
+            stem = os.path.splitext(os.path.basename(vpath))[0]
+            _, _, global_num = parse_clip_name(stem, seq_num)
+            src_meta = os.path.join(d, "metadata.json")
+            items.append(
+                (vpath, dir_name, seq_num, global_num, src_meta if os.path.isfile(src_meta) else None)
+            )
+
+    return items
+
+
+def sample_frames_uniform(video_path, target_len=SEQUENCE_LENGTH):
+    """Lee el video y selecciona target_len cuadros uniformemente en el tiempo."""
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        return None
+
+    frames = []
+    while True:
+        ret, frame = cap.read()
+        if not ret or frame is None:
+            break
+        frames.append(frame)
+    cap.release()
+
+    if len(frames) < target_len:
+        return None
+
+    indices = np.linspace(0, len(frames) - 1, num=target_len)
+    sampled_idx = np.rint(indices).astype(np.int32)
+    return [frames[i] for i in sampled_idx]
+
 
 def landmarks_to_pixels(landmarks, width, height):
     return np.array(
@@ -220,18 +307,21 @@ def extract_keypoints(results, image_shape, last_body_ref, prev_static):
     return keypoints, body_reference, static_vec, has_hand
 
 
-# ============================================================
-# PROCESAMIENTO POR LOTE DE TODOS LOS VIDEOS
-# ============================================================
-
 def process_all_videos():
-    if not LSTM_VIDEOS_DIR.exists():
-        raise FileNotFoundError(f"No existe el directorio de videos: {LSTM_VIDEOS_DIR}")
+    videos_root = str(raw_videos_dir)
+    raw_root = str(seq_videos_raw)
 
-    action_dirs = sorted([d for d in LSTM_VIDEOS_DIR.iterdir() if d.is_dir()])
+    if not os.path.exists(videos_root):
+        raise FileNotFoundError(f"No existe el directorio de videos: {videos_root}")
+
+    action_dirs = sorted(
+        [os.path.join(videos_root, d) for d in os.listdir(videos_root) if os.path.isdir(os.path.join(videos_root, d))],
+        key=lambda p: os.path.basename(p).lower(),
+    )
     if not action_dirs:
-        raise ValueError(f"No se encontraron carpetas de senas en: {LSTM_VIDEOS_DIR}")
+        raise ValueError(f"No se encontraron carpetas de senas en: {videos_root}")
 
+    os.makedirs(raw_root, exist_ok=True)
     total_ok = 0
     total_skipped = 0
 
@@ -244,42 +334,29 @@ def process_all_videos():
         min_detection_confidence=MIN_DET_CONF,
         min_tracking_confidence=MIN_TRK_CONF,
     ) as holistic:
-
         for action_dir in action_dirs:
-            action = action_dir.name
-            seq_dirs = sorted(
-                [d for d in action_dir.iterdir() if d.is_dir() and d.name.isdigit()],
-                key=lambda p: int(p.name),
-            )
+            action = os.path.basename(action_dir)
+            clip_items = collect_video_items(action_dir)
 
-            print(f"\nExtrayendo landmarks para clase: {action}")
+            print(f"\nExtrayendo landmarks para clase: {action} ({len(clip_items)} videos)")
 
-            for seq_dir in seq_dirs:
-                video_path = seq_dir / "video.avi"
-                src_meta_path = seq_dir / "metadata.json"
-
-                if not video_path.is_file():
+            for video_path, folder_name, seq_num, global_num, src_meta_path in clip_items:
+                video_name = os.path.basename(video_path)
+                sampled_frames = sample_frames_uniform(video_path, SEQUENCE_LENGTH)
+                if sampled_frames is None:
+                    print(
+                        f"  [DESCARTADO] {action}/{video_name}: menos de {SEQUENCE_LENGTH} cuadros."
+                    )
                     total_skipped += 1
                     continue
 
-                cap = cv2.VideoCapture(str(video_path))
-                if not cap.isOpened():
-                    total_skipped += 1
-                    continue
-
-                # Reiniciar estado interno del tracker entre videos distintos
                 holistic.reset()
-
                 last_body_ref = None
                 prev_static = None
                 frames_keypoints = []
                 frames_with_hands = 0
 
-                while True:
-                    ret, frame = cap.read()
-                    if not ret:
-                        break
-
+                for frame in sampled_frames:
                     image_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                     image_rgb.flags.writeable = False
                     results = holistic.process(image_rgb)
@@ -292,37 +369,34 @@ def process_all_videos():
                         frames_with_hands += 1
                     frames_keypoints.append(kp)
 
-                cap.release()
-
-                if len(frames_keypoints) != SEQUENCE_LENGTH:
-                    print(f"  [DESCARTADO] {action}/{seq_dir.name}: {len(frames_keypoints)} frames.")
-                    total_skipped += 1
-                    continue
-
                 hand_ratio = frames_with_hands / SEQUENCE_LENGTH
                 if hand_ratio < MIN_VALID_HAND_RATIO:
-                    print(f"  [DESCARTADO] {action}/{seq_dir.name}: baja deteccion de manos ({hand_ratio:.0%}).")
+                    print(
+                        f"  [DESCARTADO] {action}/{video_name}: baja deteccion de manos ({hand_ratio:.0%})."
+                    )
                     total_skipped += 1
                     continue
 
-                # Guardar .npy en LSTM_RAW_DIR manteniendo el mismo ID y sesion
-                out_seq_dir = LSTM_RAW_DIR / action / seq_dir.name
-                shutil.rmtree(out_seq_dir, ignore_errors=True)
-                out_seq_dir.mkdir(parents=True, exist_ok=True)
+                out_seq_dir = os.path.join(raw_root, action, folder_name)
+                if os.path.exists(out_seq_dir):
+                    shutil.rmtree(out_seq_dir)
+                os.makedirs(out_seq_dir, exist_ok=True)
 
                 for idx, kp in enumerate(frames_keypoints):
-                    np.save(out_seq_dir / f"{idx}.npy", kp)
+                    np.save(os.path.join(out_seq_dir, f"{idx}.npy"), kp)
 
-                session_id = "unknown"
-                if src_meta_path.is_file():
+                session_id = f"S{global_num:02d}"
+                if src_meta_path is not None:
                     with open(src_meta_path, "r", encoding="utf-8") as f:
                         src_meta = json.load(f)
-                        session_id = src_meta.get("session", "unknown")
+                        session_id = src_meta.get("session", session_id)
 
                 out_metadata = {
                     "action": action,
+                    "source_file": video_name,
                     "session": session_id,
-                    "sequence_id": int(seq_dir.name),
+                    "sequence_id": seq_num,
+                    "global_id": global_num,
                     "sequence_length": SEQUENCE_LENGTH,
                     "num_features": TOTAL_FEATURES,
                     "static_features": STATIC_FEATURES,
@@ -330,14 +404,14 @@ def process_all_videos():
                     "extracted_at": datetime.now().isoformat(timespec="seconds"),
                     "complete": True,
                 }
-                with open(out_seq_dir / "metadata.json", "w", encoding="utf-8") as f:
+                with open(os.path.join(out_seq_dir, "metadata.json"), "w", encoding="utf-8") as f:
                     json.dump(out_metadata, f, indent=4, ensure_ascii=False)
 
                 total_ok += 1
 
     print("\n" + "=" * 50)
     print(f"Extraccion finalizada: {total_ok} secuencias validas | {total_skipped} descartadas.")
-    print(f"Listo para ejecutar splits.py desde: {LSTM_RAW_DIR}")
+    print(f"Listo para ejecutar splits.py desde: {raw_root}")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ dist/
 *.egg-info/
 
 # Datasets SLR locales (imágenes, videos y características procesadas)
-/slr/data/
+/slr/dataset/
 
 # Logs de entrenamiento TensorBoard; conservar los modelos y etiquetas
 /slr/models/*/logs/
@@ -45,3 +45,12 @@ Desktop.ini
 
 # Checkpoints locales de notebooks
 **/.ipynb_checkpoints/
+
+# Respaldo de seguridad para archivos pesados fuera de /slr/dataset/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.npz
+*.npy
+*.zip

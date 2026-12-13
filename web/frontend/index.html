@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#081b35">
-  <meta name="description" content="ALIS: una forma intuitiva de explorar la comunicación entre el alfabeto dactilológico boliviano y el español escrito.">
+  <meta name="description" content="ALIS: traductor entre el alfabeto dactilológico de la Lengua de Señas Boliviana y el español escrito.">
   <title>ALIS — Traductor LSB y Español</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,80 +13,67 @@
   <link rel="stylesheet" href="/assets/css/motion.css?v=20261123">
   <link rel="stylesheet" href="/assets/css/refinements.css">
   <link rel="stylesheet" href="/assets/css/translator-ui.css?v=20261123-pause">
+  <link rel="stylesheet" href="/assets/css/alis.css?v=20261212i">
+  <link rel="icon" type="image/png" href="/assets/img/alis-icon.png">
 </head>
 <body>
   <a class="skip-link" href="#traductor">Ir al traductor</a>
-  <div class="top-stage" aria-hidden="true"><div class="stage-grid"></div><div class="stage-glow"></div><div class="stage-orbit"></div></div>
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="wordmark" href="#inicio" aria-label="ALIS, ir al inicio">ALIS<span class="wordmark-spark" aria-hidden="true">/</span></a>
+      <a class="wordmark" href="#inicio" aria-label="ALIS, ir al inicio"><img class="wordmark-logo" src="/assets/img/alis-logo.png" width="480" height="379" alt="ALIS"></a>
       <nav class="header-nav" aria-label="Navegación principal">
-        <a class="nav-link active" href="#inicio">Inicio</a>
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <a class="nav-link active" href="#inicio" aria-current="page">Inicio</a>
+        <a class="nav-link" href="#traductor">Traductor</a>
         <a class="nav-link" href="#acerca">Acerca de</a>
       </nav>
-      
     </div>
   </header>
 
   <main>
-    <section id="inicio" class="hero-section" aria-labelledby="page-title">
-      <div class="hero-inner">
-      <div class="intro" data-reveal>
-        <div class="intro-main">
-          <span class="intro-label"><span class="intro-label-line" aria-hidden="true"></span> OTRA FORMA DE CONECTAR</span>
-          <h1 id="page-title">La comunicación <span class="intro-emphasis">nos une<span class="emphasis-stroke" aria-hidden="true"></span></span><span class="headline-dot">.</span></h1>
+    <section id="inicio" class="alis-hero" aria-labelledby="page-title">
+      <div class="alis-hero-inner">
+        <h1 id="page-title">La comunicación nos une.</h1>
+        <a class="hero-start" href="#traductor">Ir al traductor <span aria-hidden="true">↗</span></a>
+        <div class="alis-stage">
+          <button id="heroRobot" class="alis-robot" type="button" aria-label="Repetir saludo de ALIS: hola, mi nombre es ALIS"></button>
+          <div id="signBubble" class="alis-sign-bubble" aria-hidden="true" hidden><img alt="" hidden><strong></strong></div>
         </div>
-        <div class="intro-side">
-          <span class="side-index">01 — 02 <span aria-hidden="true">↗</span></span>
-          <p>Señas y palabras, en un mismo lugar. Explora el alfabeto dactilológico boliviano de una forma más cercana.</p>
-        </div>
-      </div>
-
-      <a class="hero-start" href="#traductor">Ir al traductor <span aria-hidden="true">↗</span></a>
-      <div class="hero-scroll-cue" aria-hidden="true">DESLIZA PARA EXPLORAR <span>↓</span></div>
+        <p id="signCaption" class="alis-sign-caption" aria-hidden="true"><span>HOLA</span> <span>MI</span> <span>NOMBRE</span> <span>ES</span> <span>ALIS</span></p>
       </div>
     </section>
 
     <section id="traductor" class="workspace-section" aria-label="Traductor ALIS">
-      <div class="workspace-intro" data-reveal>
-        <span class="workspace-eyebrow">TRADUCTOR / ALIS</span>
-        <h2>Tu espacio de traducción<span class="heading-period">.</span></h2>
-        <p>Selecciona una dirección y comienza.</p>
-      </div>
+      <div class="translator-wrap">
+      <div id="seatRobot" class="alis-seat-robot" aria-hidden="true"></div>
       <div class="translator" aria-label="Herramienta de traducción" data-reveal>
-        <div class="translator-toolbar">
-          <div class="toolbar-identity"><span class="toolbar-mark" aria-hidden="true"></span><strong>TU ESPACIO DE TRADUCCIÓN</strong></div>
-          <span class="toolbar-hint"><span class="tiny-indicator" aria-hidden="true"></span> MLP ESTÁTICO / LSTM DINÁMICO</span>
-        </div>
         <div class="direction-selector" id="directionSelector" aria-label="Dirección de traducción">
-          <div class="direction-language" id="originLanguage"><span class="language-label">IDIOMA DE ORIGEN</span><strong id="fromLabel">Lengua de Señas Boliviana</strong></div>
+          <div class="direction-language" id="originLanguage"><span class="language-label">Origen</span><strong id="fromLabel">Lengua de Señas Boliviana</strong></div>
           <button id="switchDirectionBtn" class="switch-direction" type="button" aria-label="Invertir dirección de traducción" title="Cambiar dirección">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17m-5-5 5 5-5 5M21 16H4m5-5-5 5 5 5"/></svg>
           </button>
-          <div class="direction-language destination" id="destinationLanguage"><span class="language-label">IDIOMA DE DESTINO</span><strong id="toLabel">Español</strong></div>
+          <div class="direction-language destination" id="destinationLanguage"><span class="language-label">Destino</span><strong id="toLabel">Español</strong></div>
         </div>
 
         <!-- Los IDs conectan los controles con app.js. -->
         <div id="lsbMode" class="translator-body mode-content" aria-label="De lengua de señas a español">
           <section class="translation-panel source-panel" aria-labelledby="camera-title">
-            <div class="panel-heading"><div><span class="panel-eyebrow">01 / ENTRADA VISUAL</span><h2 id="camera-title">Muestra tu seña<span class="heading-period">.</span></h2></div><span id="cameraBadge" class="state-pill">Apagada</span></div>
+            <div class="panel-heading"><h2 id="camera-title">Cámara</h2><span id="cameraBadge" class="state-pill">Apagada</span></div>
             <div class="camera-view" id="cameraView">
               <video id="cameraVideo" autoplay muted playsinline aria-label="Vista de cámara en directo"></video>
               <div id="cameraPlaceholder" class="camera-empty">
                 <span class="corner corner-tl" aria-hidden="true"></span><span class="corner corner-tr" aria-hidden="true"></span><span class="corner corner-bl" aria-hidden="true"></span><span class="corner corner-br" aria-hidden="true"></span>
                 <div class="camera-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M7 6 9 3h6l2 3"/></svg></div>
-                <strong>Tu cámara, tu voz visual.</strong><span>Actívala para comenzar.</span>
+                <strong>Activa la cámara para empezar.</strong>
               </div>
-              <span id="liveCameraTag" class="live-tag" hidden><span class="live-dot" aria-hidden="true"></span>Cámara encendida</span>
-              <span class="viewfinder-label" aria-hidden="true">ALIS / VISIÓN</span>
             </div>
             <p id="cameraStatus" class="helper-line" role="status" aria-live="polite">Puedes activar la cámara cuando quieras.</p>
             <div class="camera-actions">
-              <button id="cameraToggleBtn" class="button button-primary" type="button"><span class="button-orb" aria-hidden="true">↗</span>Activar cámara</button>
-              <label class="camera-picker"><span>DISPOSITIVO</span><select id="cameraSelect" aria-label="Seleccionar cámara" disabled><option value="">Predeterminada</option></select></label>
+              <button id="cameraToggleBtn" class="button button-primary" type="button"><span class="button-orb" aria-hidden="true">↗</span><span id="cameraToggleLabel">Activar cámara</span></button>
+              <label class="camera-picker"><span>Dispositivo</span><select id="cameraSelect" aria-label="Seleccionar cámara" disabled><option value="">Predeterminada</option></select></label>
             </div>
-            <label class="camera-picker model-picker" for="recognitionMode"><span>MODELOS</span>
+            <label class="camera-picker model-picker" for="recognitionMode"><span>Reconocimiento</span>
               <select id="recognitionMode" aria-label="Seleccionar modelos de reconocimiento">
                 <option value="both">Automático · MLP + LSTM</option>
                 <option value="static">Letras · MLP estático</option>
@@ -94,46 +81,43 @@
               </select>
             </label>
             <div class="auto-recognition-info" aria-label="Estado de reconocimiento" aria-live="polite">
-              <span class="auto-recognition-dot" aria-hidden="true"></span>
+              <span class="auto-recognition-dot tiny-indicator" aria-hidden="true"></span>
               <span id="autoRecognitionText">El reconocimiento se inicia al activar la cámara.</span>
             </div>
             <canvas id="captureCanvas" hidden></canvas>
           </section>
 
           <section class="translation-panel output-panel" aria-labelledby="result-title">
-            <div class="panel-heading"><div><span class="panel-eyebrow">02 / TEXTO RESULTANTE</span><h2 id="result-title">Hazlo palabra<span class="heading-period">.</span></h2></div><span class="output-symbol" aria-hidden="true">Aa</span></div>
+            <div class="panel-heading"><h2 id="result-title">Texto</h2></div>
             <div class="recognized-wrap">
               <div class="recognized-character" id="recognizedChar" aria-label="Última seña reconocida">—</div>
-              <div class="recognized-copy"><div class="recognized-label">ÚLTIMA SEÑA</div><p id="recognitionMessage" class="recognition-message" role="status" aria-live="polite">Comprobando disponibilidad…</p></div>
-              <span class="recognized-deco" aria-hidden="true">↗</span>
+              <div class="recognized-copy"><div class="recognized-label">Última seña</div><p id="recognitionMessage" class="recognition-message" role="status" aria-live="polite">Comprobando disponibilidad…</p></div>
             </div>
-            <label class="input-label" for="translatedText">TU TEXTO</label>
-            <textarea id="translatedText" class="text-area translated-text" rows="5" placeholder="Aquí aparecerá lo que construyas..." spellcheck="false"></textarea>
+            <label class="alis-sr-only" for="translatedText">Texto traducido</label>
+            <textarea id="translatedText" class="text-area translated-text" rows="5" placeholder="Aquí aparece lo que vas señando…" spellcheck="false"></textarea>
             <div class="text-actions">
-              <button id="addCharBtn" class="button button-primary" type="button" disabled>Añadir seña <span aria-hidden="true">+</span></button>
               <button id="addSpaceBtn" class="button button-soft" type="button">Espacio</button>
               <button id="deleteCharBtn" class="button button-soft" type="button">Borrar</button>
               <button id="clearTextBtn" class="button button-quiet" type="button">Limpiar</button>
-              <button id="copyTextBtn" class="button button-quiet" type="button">Copiar ↗</button>
             </div>
           </section>
         </div>
 
         <div id="spanishMode" class="translator-body mode-content" aria-label="De español a lengua de señas" hidden>
           <section class="translation-panel source-panel" aria-labelledby="write-title">
-            <div class="panel-heading"><div><span class="panel-eyebrow">01 / ENTRADA DE TEXTO</span><h2 id="write-title">Escribe tu mensaje<span class="heading-period">.</span></h2></div><span class="source-lettermark" aria-hidden="true">Aa</span></div>
-            <label class="input-label" for="sourceText">ESPAÑOL</label>
-            <textarea id="sourceText" class="text-area source-text" maxlength="160" rows="9" placeholder="Empieza a escribir aquí..." spellcheck="false"></textarea>
-            <div class="text-input-footer"><span>Alfabeto ilustrado; no traduce frases a gramática LSB.</span><span id="charCount">0 / 160</span></div>
-            <button id="processTextBtn" class="button button-primary button-full" type="button">Mostrar alfabeto <span aria-hidden="true">↗</span></button>
+            <div class="panel-heading"><h2 id="write-title">Texto en español</h2></div>
+            <label class="alis-sr-only" for="sourceText">Texto en español</label>
+            <textarea id="sourceText" class="text-area source-text" maxlength="160" rows="9" placeholder="Escribe una palabra o frase…" spellcheck="false"></textarea>
+            <div class="text-input-footer"><span></span><span id="charCount">0 / 160</span></div>
+            <button id="processTextBtn" class="button button-primary button-full" type="button">Deletrear en señas <span aria-hidden="true">↗</span></button>
           </section>
 
           <section class="translation-panel output-panel" aria-labelledby="sign-title">
-            <div class="panel-heading"><div><span class="panel-eyebrow">02 / REPRESENTACIÓN VISUAL</span><h2 id="sign-title">Seña por seña<span class="heading-period">.</span></h2></div><span id="sequenceCounter" class="sequence-counter">0 / 0</span></div>
+            <div class="panel-heading"><h2 id="sign-title">Seña por seña</h2><span id="sequenceCounter" class="sequence-counter">0 / 0</span></div>
             <div id="signStage" class="sign-stage" aria-live="polite">
-              <div class="sign-empty"><strong>Tu mensaje, letra por letra.</strong><span>Escribe para comenzar a explorar.</span></div>
+              <div class="sign-empty"><strong>Tu mensaje, letra por letra.</strong></div>
             </div>
-            <p id="signMessage" class="sign-note" aria-live="polite">Selecciona una letra para ver su seña.</p>
+            <p id="signMessage" class="sign-note" aria-live="polite"></p>
             <div id="sequenceStrip" class="sequence-strip" aria-label="Caracteres de la secuencia"></div>
             <div class="sequence-progress-track" aria-hidden="true"><span id="sequenceProgressBar" class="sequence-progress-fill"></span></div>
             <div class="playback-actions">
@@ -143,19 +127,59 @@
             </div>
           </section>
         </div>
-        <div class="translator-bottom"><span><span class="bottom-signal" aria-hidden="true">✦</span> ALFABETO DACTILOLÓGICO</span><span id="modeCaption">De señas a texto</span></div>
+
+        <style>#testSessionBar[hidden], #testSessionBar [hidden] { display: none !important; }</style>
+        <div id="testSessionBar" hidden style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid rgba(114,226,218,.22);background:rgba(6,20,40,.82);font-size:13px;">
+          <strong style="letter-spacing:.08em;font-size:11px;color:#72e2da;">MODO PRUEBA</strong>
+          <input id="testLabelInput" type="text" maxlength="48" placeholder="Etiqueta (ej. dynamic_luz_dia)" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;min-width:190px;">
+          <input id="testNotesInput" type="text" maxlength="140" placeholder="Nota (ej. mano derecha, fondo claro)" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;min-width:210px;flex:1 1 180px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.78);font-size:12px;">
+            Warmup
+            <input id="testWarmupInput" type="number" min="0" max="100" value="10" style="width:58px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;">
+          </label>
+          <button id="testToggleBtn" class="button button-primary" type="button" style="padding:7px 14px;font-size:12px;">Iniciar registro</button>
+          <a id="testDownloadTxt" class="button button-soft" href="#" download hidden style="padding:7px 12px;font-size:12px;text-decoration:none;">Descargar .txt</a>
+          <a id="testDownloadCsv" class="button button-quiet" href="#" download hidden style="padding:7px 12px;font-size:12px;text-decoration:none;">Descargar .csv</a>
+          <span id="testSessionStatus" role="status" aria-live="polite" style="width:100%;font-size:12px;color:rgba(255,255,255,.72);">Listo. Los reportes se guardan en web/backend/reports/.</span>
+        </div>
       </div>
-      <div class="availability-note"><span class="note-mark" aria-hidden="true">i</span> MLP reconoce letras estáticas y LSTM reconoce señas dinámicas. El deletreo visual es un apoyo alfabético y no sustituye la gramática de la LSB.</div>
+      </div>
     </section>
 
-
-    <section id="acerca" class="about-section" aria-labelledby="about-title" data-reveal>
-      <div class="about-inner"><div><span class="section-kicker">POR QUÉ EXISTE ALIS</span><h2 id="about-title">Hay muchas formas<br>de decir <em>hola.</em></h2></div><div class="about-copy"><p>La comunicación crea encuentros. ALIS acerca el alfabeto dactilológico de la Lengua de Señas Boliviana y el español escrito en una experiencia intuitiva.</p><p>Una herramienta para explorar letras y abrir nuevas posibilidades de interacción, con respeto por la riqueza de la LSB.</p><a href="#traductor" class="about-action">Volver a traducir <span aria-hidden="true">↗</span></a></div></div>
+    <section id="acerca" class="alis-about" aria-labelledby="about-title" data-reveal>
+      <div class="alis-about-inner">
+        <div class="alis-about-lead">
+          <img class="alis-about-logo" src="/assets/img/alis-logo.png" width="480" height="379" alt="" loading="lazy">
+          <h2 id="about-title">Hay muchas formas de decir hola.</h2>
+          <p>ALIS une el alfabeto dactilológico de la Lengua de Señas Boliviana y el español escrito en una sola herramienta.</p>
+        </div>
+        <ul class="alis-features">
+          <li>
+            <span class="alis-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M7 6 9 3h6l2 3"/></svg></span>
+            <div><h3>De señas a texto</h3><p>La cámara reconoce letras del alfabeto y señas en movimiento, y las escribe por ti.</p></div>
+          </li>
+          <li>
+            <span class="alis-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M12 5v14m-3 0h6"/></svg></span>
+            <div><h3>De texto a señas</h3><p>Escribe una palabra y mira cómo se deletrea, letra por letra.</p></div>
+          </li>
+          <li>
+            <span class="alis-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span>
+            <div><h3>Con respeto por la LSB</h3><p>El deletreo es un apoyo: no reemplaza la gramática propia de la lengua de señas.</p></div>
+          </li>
+        </ul>
+      </div>
     </section>
   </main>
-  <footer class="site-footer"><div><strong>ALIS</strong><span>Un espacio para conectar.</span></div><a href="#inicio">Ir al inicio ↑</a></footer>
+
+  <footer class="alis-footer">
+    <div class="alis-footer-inner">
+      <img class="alis-footer-logo" src="/assets/img/alis-logo.png" width="480" height="379" alt="ALIS" loading="lazy">
+      <small>© 2026 ALIS</small>
+    </div>
+  </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <script src="/assets/js/app.js?v=20261123-pause2" defer></script>
-  <script src="/assets/js/motion.js?v=20261123" defer></script>
+  <script src="/assets/js/app.js?v=20261212-ui2" defer></script>
+  <script src="/assets/js/motion.js?v=20261212d" defer></script>
+  <script src="/assets/js/robot.js?v=20261212e" defer></script>
 </body>
 </html>

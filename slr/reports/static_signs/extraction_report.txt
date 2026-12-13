@@ -1,0 +1,62 @@
+=== REPORTE DE EXTRACCION DE LANDMARKS ALIS (STATIC MLP - 63 COORDS) ===
+Directorio origen:       C:\IA\ALIS\slr\dataset\static_signs\raw_images
+CSV generado:            C:\IA\ALIS\slr\dataset\static_signs\landmarks_raw.csv
+Clases encontradas:      36
+Total imagenes leidas:   36000
+Manos detectadas (OK):   35963 (99.90%)
+Sin mano detectada:      37
+Errores de lectura:      0
+
+--- Muestras detectadas por sesion (voluntario) ---
+  P01: 3591
+  P02: 3600
+  P03: 3589
+  P04: 3600
+  P05: 3600
+  P06: 3600
+  P07: 3600
+  P08: 3583
+  P09: 3600
+  P10: 3600
+
+--- Lateralidad detectada ---
+  Left: 35801
+  Right: 162
+
+--- Muestras detectadas por clase ---
+  0: 983
+  1: 1000
+  2: 1000
+  3: 1000
+  4: 1000
+  5: 1000
+  6: 1000
+  7: 1000
+  8: 1000
+  9: 1000
+  A: 1000
+  B: 1000
+  C: 1000
+  D: 1000
+  E: 1000
+  F: 1000
+  G: 1000
+  H: 983
+  I: 1000
+  J: 1000
+  K: 1000
+  L: 1000
+  M: 1000
+  N: 1000
+  O: 1000
+  P: 1000
+  Q: 1000
+  R: 997
+  S: 1000
+  T: 1000
+  U: 1000
+  V: 1000
+  W: 1000
+  X: 1000
+  Y: 1000
+  Z: 1000

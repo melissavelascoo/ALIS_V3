@@ -1,0 +1,85 @@
+=== REPORTE DE VALIDACION CRUZADA LOSO Y ENTRENAMIENTO ALIS (MLP) ===
+Clases excluidas:        ['0', 'J', 'Z']
+Clases activas (33):     ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y']
+Pliegues LOSO evaluados: 10
+Total muestras Test:     32637
+
+--- Resultados por Pliegue (Voluntario No Visto) ---
+            fold test_session val_session  n_test  best_epoch  val_loss  val_acc  test_loss  test_acc  test_macro_f1
+fold_01_test_P01          P01         P02    3300          17  0.238855 0.922908   1.028257  0.835455       0.788744
+fold_02_test_P02          P02         P03    3191           4  0.398733 0.827116   0.215145  0.944532       0.931935
+fold_03_test_P03          P03         P04    3297          15  0.113886 0.984663   0.681895  0.858356       0.838590
+fold_04_test_P04          P04         P05    3260           5  0.368367 0.913070   0.244332  0.937117       0.921387
+fold_05_test_P05          P05         P06    3267          11  0.299644 0.903519   0.307160  0.880931       0.851744
+fold_06_test_P06          P06         P07    3296           3  0.401412 0.894866   0.381362  0.866201       0.827083
+fold_07_test_P07          P07         P08    3272           4  0.652259 0.856007   0.303547  0.891504       0.862167
+fold_08_test_P08          P08         P09    3271          22  0.132185 0.965339   1.057020  0.809844       0.773139
+fold_09_test_P09          P09         P10    3289          28  0.169554 0.958673   0.204456  0.960474       0.950613
+fold_10_test_P10          P10         P01    3194           2  0.702804 0.828788   0.487048  0.795554       0.745980
+
+--- Metricas Cientificas Agregadas (Media +- DE) ---
+Test Accuracy: 0.8780 +- 0.0565
+Test Macro F1: 0.8491 +- 0.0693
+Test Loss:     0.4910 +- 0.3241
+
+--- Contrastacion de Hipotesis (H1: Accuracy >= 80%) ---
+Corridas independientes (n): 10
+Media muestral:              0.8780 (87.80%)
+Desviacion estandar (DE):    0.0565 (5.65%)
+IC 95% de la media:          [0.8376, 0.9184]
+Estadistico t (gl = 9):      4.3684
+p-valor (una cola):          9.007034e-04
+Decision:                    Se rechaza H0 (exactitud significativamente >= umbral, alpha = 0.05)
+
+--- Reporte por Clase Acumulado (10 Voluntarios No Vistos) ---
+precision    recall  f1-score   support
+
+           1     0.8831    0.8083    0.8440       991
+           2     0.7312    0.7349    0.7330       992
+           3     0.9970    1.0000    0.9985       998
+           4     0.9767    0.7974    0.8780       997
+           5     0.8617    1.0000    0.9257       972
+           6     0.5877    0.7881    0.6733       991
+           7     1.0000    1.0000    1.0000       995
+           8     1.0000    0.9476    0.9731       993
+           9     0.9019    0.9518    0.9262       976
+           A     0.7104    0.9929    0.8283       986
+           B     0.8966    0.9808    0.9368       990
+           C     0.9030    0.8590    0.8805       986
+           D     0.9087    0.9032    0.9060       992
+           E     1.0000    0.8968    0.9456       988
+           F     0.9513    0.8990    0.9244      1000
+           G     0.9960    1.0000    0.9980       985
+           H     0.9959    0.9939    0.9949       978
+           I     0.9989    0.9335    0.9651       992
+           K     0.9315    0.9837    0.9569       981
+           L     0.9446    0.9069    0.9253       977
+           M     0.8393    0.9618    0.8964       994
+           N     0.8222    0.7324    0.7747       979
+           O     0.9290    1.0000    0.9632       995
+           P     0.9219    0.9899    0.9547       990
+           Q     0.9923    0.9121    0.9505       990
+           R     0.7749    0.7370    0.7555       981
+           S     0.9861    0.6413    0.7772       998
+           T     0.7677    0.7831    0.7753       996
+           U     0.7591    0.6905    0.7232       995
+           V     0.6682    0.7173    0.6919       994
+           W     0.6809    0.4498    0.5417       996
+           X     0.9056    0.9919    0.9468       987
+           Y     0.9352    0.9990    0.9660       982
+
+    accuracy                         0.8780     32637
+   macro avg     0.8836    0.8783    0.8767     32637
+weighted avg     0.8836    0.8780    0.8765     32637
+Matriz de confusion:     C:\IA\ALIS\slr\reports\static_signs\loso_confusion_matrix.png
+
+--- Modelo Definitivo para Despliegue Web ---
+Sesiones Train:       ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09']
+Sesion Validation:    P10
+Muestras Train (aug): 58886 | Val: 3194
+Epocas ejecutadas:    38 (mejor epoca: 23)
+Val Loss final:       0.1928
+Val Accuracy final:   0.9424
+Artefacto guardado:   C:\IA\ALIS\slr\models\static_signs\model.h5
+Etiquetas guardadas:  C:\IA\ALIS\slr\models\static_signs\labels.txt
+Curvas guardadas:     C:\IA\ALIS\slr\reports\static_signs\training_curves.png

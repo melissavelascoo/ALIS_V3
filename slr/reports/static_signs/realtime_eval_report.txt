@@ -1,0 +1,41 @@
+=== REPORTE DE EVALUACION EN TIEMPO REAL ALIS (VENTANA UNICA) ===
+
+Modo de evaluacion:        auto_ronda
+Modelo evaluado:           C:\IA\ALIS\slr\models\static_signs\model.h5
+Total fotogramas medidos:   890
+Sin prediccion:            519 (58.31%)
+Exactitud en tiempo real:  0.0685 (6.85%)
+Macro F1 en tiempo real:   0.0757
+Latencia promedio:         31.59 ms | P95: 46.40 ms | FPS: 31.66
+
+--- Reporte por Clase (Precision, Recall, F1) ---
+precision    recall  f1-score   support
+
+           A     0.0000    0.0000    0.0000       100
+           B     1.0000    0.5169    0.6816       118
+           C     0.0000    0.0000    0.0000       121
+           D     0.0000    0.0000    0.0000       117
+           E     0.0000    0.0000    0.0000       115
+           F     0.0000    0.0000    0.0000       111
+           G     0.0000    0.0000    0.0000       105
+           H     0.0000    0.0000    0.0000        86
+           I     0.0000    0.0000    0.0000        17
+
+   micro avg     0.1658    0.0685    0.0970       890
+   macro avg     0.1111    0.0574    0.0757       890
+weighted avg     0.1326    0.0685    0.0904       890
+
+--- Matriz de Confusion (filas=real, cols=predicho) ---
+                  A   B  C   D  E  F  G  H  I  SIN_PREDICCION
+A                 0   0  0   0  0  0  0  0  0             100
+B                38  61  0   0  0  0  0  0  0              19
+C               121   0  0   0  0  0  0  0  0               0
+D               108   0  0   0  0  0  0  0  0               9
+E                 0   0  0  40  0  0  0  0  0              72
+F                 0   0  0   0  0  0  0  0  0             111
+G                 0   0  0   0  0  0  0  0  0             105
+H                 0   0  0   0  0  0  0  0  0              86
+I                 0   0  0   0  0  0  0  0  0              17
+SIN_PREDICCION    0   0  0   0  0  0  0  0  0               0
+
+Log CSV guardado en:        C:\IA\ALIS\slr\reports\static_signs\realtime_eval_log.csv

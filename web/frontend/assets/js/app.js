@@ -7,8 +7,11 @@
   const IMAGE_QUALITY = 0.78;
   const STATIC_TOKEN_GAP_MS = 900;
   const DYNAMIC_TOKEN_GAP_MS = 1400;
+  const REPEAT_LETTER_SAME_SPOT_MS = 1500;
+  const REPEAT_LETTER_MIN_SHIFT = 0.08;
   const PLAYBACK_INTERVAL_MS = 760;
   const WORD_PAUSE_MS = 2500;
+  const TEST_MODE = new URLSearchParams(window.location.search).get('test') === '1';
   const $ = (id) => document.getElementById(id);
 
   const els = {
@@ -22,6 +25,7 @@
     cameraView: $('cameraView'),
     cameraPlaceholder: $('cameraPlaceholder'),
     cameraToggle: $('cameraToggleBtn'),
+    cameraToggleLabel: $('cameraToggleLabel'),
     cameraSelect: $('cameraSelect'),
     cameraBadge: $('cameraBadge'),
     cameraStatus: $('cameraStatus'),
@@ -32,11 +36,9 @@
     recognizedChar: $('recognizedChar'),
     recognitionMessage: $('recognitionMessage'),
     translatedText: $('translatedText'),
-    addChar: $('addCharBtn'),
     addSpace: $('addSpaceBtn'),
     deleteChar: $('deleteCharBtn'),
     clearText: $('clearTextBtn'),
-    copyText: $('copyTextBtn'),
     sourceText: $('sourceText'),
     charCount: $('charCount'),
     processText: $('processTextBtn'),
@@ -48,6 +50,14 @@
     next: $('nextBtn'),
     play: $('playBtn'),
     toast: $('toast'),
+    testBar: $('testSessionBar'),
+    testLabel: $('testLabelInput'),
+    testNotes: $('testNotesInput'),
+    testWarmup: $('testWarmupInput'),
+    testToggle: $('testToggleBtn'),
+    testDownloadTxt: $('testDownloadTxt'),
+    testDownloadCsv: $('testDownloadCsv'),
+    testStatus: $('testSessionStatus'),
   };
 
   const state = {
@@ -62,6 +72,10 @@
     pendingStatic: null,
     staticHits: 0,
     lastTokenKey: null,
+    lastAcceptedToken: null,
+    lastAcceptedAt: 0,
+    lastAcceptedAnchor: null,
+    currentHandAnchor: null,
     tokenQueue: [],
     tokenTimer: null,
     nextTokenAllowedAt: 0,
@@ -70,6 +84,11 @@
     playbackTimer: null,
     playing: false,
     toastTimer: null,
+    testRecording: false,
+    testFrames: 0,
+    testWarmup: 10,
+    testPrevSeq: null,
+    testPrevRttMs: null,
     initialSignStage: els.signStage.innerHTML,
   };
 
@@ -90,7 +109,7 @@
     els.toLabel.textContent = isLsb ? 'Español' : 'Lengua de Señas Boliviana';
     els.lsbMode.hidden = !isLsb;
     els.spanishMode.hidden = isLsb;
-    els.modeCaption.textContent = isLsb ? 'De señas a texto' : 'Alfabeto ilustrado';
+    if (els.modeCaption) els.modeCaption.textContent = isLsb ? 'De señas a texto' : 'Alfabeto ilustrado';
 
     if (isLsb) {
       clearSequence();
@@ -176,6 +195,7 @@
     state.analyzing = false;
     state.pendingStatic = null;
     state.staticHits = 0;
+    state.currentHandAnchor = null;
   }
 
   async function loadCameras() {
@@ -216,12 +236,12 @@
       state.stream.getVideoTracks()[0]?.addEventListener('ended', () => stopCamera());
       els.cameraView.classList.add('camera-active');
       els.cameraPlaceholder.hidden = true;
-      els.liveCameraTag.hidden = false;
+      if (els.liveCameraTag) els.liveCameraTag.hidden = false;
       els.cameraBadge.textContent = 'Encendida';
       els.cameraStatus.textContent = state.modelAvailable
         ? 'Cámara activa. Muestra una seña frente a ella.'
         : 'Cámara activa; esperando que haya un modelo disponible.';
-      els.cameraToggle.textContent = 'Desactivar cámara';
+      els.cameraToggleLabel.textContent = 'Desactivar cámara';
       await loadCameras();
       if (state.modelAvailable) scheduleRecognition(0);
     } catch (error) {
@@ -247,13 +267,28 @@
     els.cameraSelect.disabled = true;
     els.cameraView.classList.remove('camera-active', 'is-recognizing');
     els.cameraPlaceholder.hidden = false;
-    els.liveCameraTag.hidden = true;
+    if (els.liveCameraTag) els.liveCameraTag.hidden = true;
     els.cameraBadge.textContent = 'Apagada';
     els.cameraStatus.textContent = 'Puedes activar la cámara cuando quieras.';
-    els.cameraToggle.textContent = 'Activar cámara';
+    els.cameraToggleLabel.textContent = 'Activar cámara';
   }
 
-  function appendToken(token, model) {
+  function extractAnchorFromResult(result) {
+    const pos = result?.hand_anchor;
+    if (Array.isArray(pos) && pos.length >= 2) {
+      const x = Number(pos[0]);
+      const y = Number(pos[1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) return [x, y];
+    }
+    return null;
+  }
+
+  function anchorShift(a, b) {
+    if (!a || !b) return 0;
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  }
+
+  function appendToken(token, model, anchor = null) {
     let translatedToken = token;
     if (model === 'dynamic' && token === 'SER') {
       const previousWords = els.translatedText.value.trim().toLocaleUpperCase('es').split(/\s+/);
@@ -267,15 +302,30 @@
     els.translatedText.value =
       `${current}${separator}${translatedToken}${translatedToken.length > 1 ? ' ' : ''}`;
     els.recognizedChar.textContent = translatedToken;
-    els.addChar.disabled = false;
+    state.lastAcceptedToken = translatedToken;
+    state.lastAcceptedAt = Date.now();
+    state.lastAcceptedAnchor = anchor || state.currentHandAnchor;
   }
 
-  function enqueueToken(token, model) {
+  function canRepeatSameLetter(token, model, anchor) {
+    if (model !== 'static' || token.length !== 1) return false;
+    if (state.lastAcceptedToken !== token || !state.lastAcceptedAt) return false;
+    const activeAnchor = anchor || state.currentHandAnchor;
+    if (anchorShift(activeAnchor, state.lastAcceptedAnchor) >= REPEAT_LETTER_MIN_SHIFT) {
+      return true;
+    }
+    return (Date.now() - state.lastAcceptedAt) >= REPEAT_LETTER_SAME_SPOT_MS;
+  }
+
+  function enqueueToken(token, model, anchor = null) {
     if (!token) return;
     const key = `${model}:${token}`;
-    if (key === state.lastTokenKey || state.tokenQueue.some((item) => item.key === key)) return;
+    const inQueue = state.tokenQueue.some((item) => item.key === key);
+    if (inQueue) return;
+    if (key === state.lastTokenKey && !canRepeatSameLetter(token, model, anchor)) return;
+
     const waiting = state.tokenTimer !== null || Date.now() < state.nextTokenAllowedAt;
-    state.tokenQueue.push({ key, token, model });
+    state.tokenQueue.push({ key, token, model, anchor });
     processTokenQueue();
     if (waiting) {
       els.recognitionMessage.textContent = 'Resultado en espera; separando señas para evitar solapamientos.';
@@ -294,7 +344,7 @@
     }
 
     const item = state.tokenQueue.shift();
-    appendToken(item.token, item.model);
+    appendToken(item.token, item.model, item.anchor);
     state.lastTokenKey = item.key;
     const gap = item.model === 'dynamic' ? DYNAMIC_TOKEN_GAP_MS : STATIC_TOKEN_GAP_MS;
     state.nextTokenAllowedAt = Date.now() + gap;
@@ -322,10 +372,13 @@
       dynamicResult.activity === 'moving' ||
       ['uncertain', 'cooldown'].includes(dynamicResult.state);
 
+    const anchor = extractAnchorFromResult(staticResult) || extractAnchorFromResult(dynamicResult);
+    if (anchor) state.currentHandAnchor = anchor;
+
     if (dynamicAccepted) {
       state.pendingStatic = null;
       state.staticHits = 0;
-      enqueueToken(dynamicLabel, 'dynamic');
+      enqueueToken(dynamicLabel, 'dynamic', anchor);
       els.cameraStatus.textContent = `LSTM dinámico: ${dynamicLabel} (${Math.round((dynamicResult.confidence || 0) * 100)}%).`;
       els.recognitionMessage.textContent = 'Seña dinámica reconocida.';
       return;
@@ -339,7 +392,7 @@
         state.staticHits = 1;
       }
       if (state.staticHits >= 2) {
-        enqueueToken(staticLabel, 'static');
+        enqueueToken(staticLabel, 'static', anchor);
         els.cameraStatus.textContent = `MLP estático: letra ${staticLabel} (${Math.round((staticResult.confidence || 0) * 100)}%).`;
         els.recognitionMessage.textContent = state.tokenQueue.length
           ? 'Letra reconocida; esperando el intervalo entre señas.'
@@ -354,6 +407,9 @@
     state.staticHits = 0;
     if (!dynamicBusy && (dynamicResult.state === 'no_hand' || staticResult.state === 'no_hand')) {
       state.lastTokenKey = null;
+      state.lastAcceptedToken = null;
+      state.lastAcceptedAnchor = null;
+      state.currentHandAnchor = null;
       els.cameraStatus.textContent = 'No se detecta una seña.';
     } else if (dynamicBusy) {
       els.cameraStatus.textContent = 'LSTM dinámico activo; evitando duplicados del MLP.';
@@ -387,6 +443,7 @@
     let nextDelay = SCAN_INTERVAL_MS;
 
     try {
+      const t0 = state.testRecording ? performance.now() : 0;
       const canvas = els.canvas;
       const aspect = els.video.videoWidth / els.video.videoHeight;
       canvas.width = CAPTURE_WIDTH;
@@ -401,6 +458,10 @@
       const form = new FormData();
       form.append('frame', blob, 'frame.jpg');
       form.append('mode', els.recognitionMode.value);
+      if (state.testRecording && state.testPrevSeq !== null && state.testPrevRttMs !== null) {
+        form.append('prev_frame_seq', String(state.testPrevSeq));
+        form.append('prev_rtt_ms', state.testPrevRttMs.toFixed(3));
+      }
       const response = await fetch(`${API_BASE}/api/predict`, {
         method: 'POST',
         body: form,
@@ -411,9 +472,19 @@
         const detail = await response.json().catch(() => ({}));
         throw new Error(detail.detail || `Error de reconocimiento (HTTP ${response.status}).`);
       }
-      applyPrediction(await response.json());
+      const data = await response.json();
+      if (state.testRecording && typeof data.test_frame_seq === 'number') {
+        const rttMs = performance.now() - t0;
+        state.testPrevSeq = data.test_frame_seq;
+        state.testPrevRttMs = rttMs;
+        state.testFrames = data.test_frame_seq;
+        updateTestLiveStatus(rttMs, data.timing?.server_ms);
+      }
+      applyPrediction(data);
     } catch (error) {
       if (controller.signal.aborted || session !== state.scanSession) return;
+      state.testPrevSeq = null;
+      state.testPrevRttMs = null;
       console.error('Falló el reconocimiento del fotograma:', error);
       els.recognitionMessage.textContent = error.message;
       nextDelay = 1200;
@@ -426,30 +497,14 @@
     }
   }
 
-  function updateTextButtons() {
-    els.addChar.disabled = !els.recognizedChar.textContent.trim() ||
-      els.recognizedChar.textContent.trim() === '—';
-  }
-
   function clearText() {
     clearPendingTokens();
     els.translatedText.value = '';
     els.recognizedChar.textContent = '—';
     state.lastTokenKey = null;
-    updateTextButtons();
-  }
-
-  async function copyText() {
-    if (!els.translatedText.value) return;
-    try {
-      await navigator.clipboard.writeText(els.translatedText.value);
-      showToast('Texto copiado.');
-    } catch (error) {
-      console.warn('No se pudo usar el portapapeles:', error);
-      els.translatedText.focus();
-      els.translatedText.select();
-      showToast('Selecciona el texto y cópialo con Ctrl+C.');
-    }
+    state.lastAcceptedToken = null;
+    state.lastAcceptedAt = 0;
+    state.lastAcceptedAnchor = null;
   }
 
   function imageForLetter(letter) {
@@ -476,7 +531,9 @@
     state.sequence = createSequence(els.sourceText.value);
     state.sequenceIndex = 0;
     renderSequence();
-    els.signMessage.textContent = 'Deletreo con el alfabeto ilustrado; no es una traducción gramatical a LSB.';
+    if (els.signMessage) {
+      els.signMessage.textContent = 'Deletreo con el alfabeto ilustrado; no es una traducción gramatical a LSB.';
+    }
   }
 
   function renderSequence() {
@@ -501,14 +558,14 @@
       pause.style.setProperty('--pause-duration', `${WORD_PAUSE_MS}ms`);
       pause.innerHTML = '<svg class="sequence-pause-icon" viewBox="0 0 72 72" aria-hidden="true"><circle class="pause-timer-track" cx="36" cy="36" r="29"></circle><circle class="pause-timer-progress" cx="36" cy="36" r="29"></circle><path class="pause-symbol" d="M30 27v18m12-18v18"></path></svg>';
       els.signStage.appendChild(pause);
-      els.signMessage.textContent = '';
+      if (els.signMessage) els.signMessage.textContent = '';
     } else if (item.image) {
       const image = document.createElement('img');
       image.className = 'sign-actual-image';
       image.alt = `Seña de la letra ${item.character}`;
       image.addEventListener('error', () => {
         image.remove();
-        els.signMessage.textContent = `Ilustración no disponible para ${item.character}.`;
+        if (els.signMessage) els.signMessage.textContent = `Ilustración no disponible para ${item.character}.`;
       }, { once: true });
       image.src = item.image;
       els.signStage.appendChild(image);
@@ -518,7 +575,7 @@
       letter.textContent = item.character;
       els.signStage.appendChild(letter);
     }
-    if (item.type !== 'space') {
+    if (item.type !== 'space' && els.signMessage) {
       els.signMessage.textContent = item.image
         ? `Letra ${item.character} del alfabeto dactilológico.`
         : `No hay ilustración disponible para ${item.character}.`;
@@ -590,6 +647,122 @@
     schedulePlaybackStep();
   }
 
+  function updateTestLiveStatus(rttMs, serverMs) {
+    if (!els.testStatus) return;
+    const measured = Math.max(0, state.testFrames - state.testWarmup);
+    const phase = state.testFrames <= state.testWarmup
+      ? `calentamiento ${state.testFrames}/${state.testWarmup}`
+      : `${measured} cuadros medidos`;
+    const rttTxt = typeof rttMs === 'number' ? ` · RTT: ${rttMs.toFixed(1)} ms` : '';
+    const srvTxt = typeof serverMs === 'number' ? ` · Servidor: ${serverMs.toFixed(1)} ms` : '';
+    els.testStatus.textContent = `Grabando (${phase})${rttTxt}${srvTxt}`;
+  }
+
+  function setTestReportLinks(report) {
+    if (!els.testDownloadTxt || !els.testDownloadCsv) return;
+    if (!report) {
+      els.testDownloadTxt.hidden = true;
+      els.testDownloadCsv.hidden = true;
+      return;
+    }
+    els.testDownloadTxt.href = `${API_BASE}${report.txt_url}`;
+    els.testDownloadTxt.download = report.txt_filename;
+    els.testDownloadTxt.hidden = false;
+    els.testDownloadCsv.href = `${API_BASE}${report.csv_url}`;
+    els.testDownloadCsv.download = report.csv_filename;
+    els.testDownloadCsv.hidden = false;
+  }
+
+  function applyTestUiState(active) {
+    state.testRecording = active;
+    els.testToggle.textContent = active ? 'Detener y guardar' : 'Iniciar registro';
+    els.testLabel.disabled = active;
+    els.testNotes.disabled = active;
+    els.testWarmup.disabled = active;
+  }
+
+  async function syncTestSessionStatus() {
+    try {
+      const response = await fetch(`${API_BASE}/api/test-session/status`, { cache: 'no-store' });
+      if (!response.ok) return;
+      const info = await response.json();
+      state.testWarmup = info.warmup_frames ?? 10;
+      state.testFrames = info.frames_total ?? 0;
+      applyTestUiState(Boolean(info.active));
+      setTestReportLinks(info.last_report);
+      if (info.active) updateTestLiveStatus();
+    } catch (error) {
+      console.warn('No se pudo consultar el estado de prueba:', error);
+    }
+  }
+
+  async function toggleTestSession() {
+    els.testToggle.disabled = true;
+    try {
+      if (!state.testRecording) {
+        const warmup = Math.max(0, Math.min(100, parseInt(els.testWarmup.value, 10) || 0));
+        const resolution = els.video.videoWidth
+          ? `${CAPTURE_WIDTH}x${Math.max(1, Math.round(CAPTURE_WIDTH / (els.video.videoWidth / els.video.videoHeight)))}`
+          : `${CAPTURE_WIDTH}x360`;
+        const response = await fetch(`${API_BASE}/api/test-session/start`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            label: els.testLabel.value.trim(),
+            notes: els.testNotes.value.trim(),
+            mode: els.recognitionMode.value,
+            warmup_frames: warmup,
+            resolution,
+            scan_interval_ms: SCAN_INTERVAL_MS,
+            user_agent: navigator.userAgent,
+          }),
+        });
+        if (!response.ok) {
+          const detail = await response.json().catch(() => ({}));
+          throw new Error(detail.detail || `HTTP ${response.status}`);
+        }
+        state.testWarmup = warmup;
+        state.testFrames = 0;
+        state.testPrevSeq = null;
+        state.testPrevRttMs = null;
+        applyTestUiState(true);
+        els.testStatus.textContent = state.stream
+          ? 'Grabando… esperando fotogramas.'
+          : 'Grabando en espera. Activa la cámara para comenzar a medir.';
+        showToast('Registro de prueba iniciado.');
+      } else {
+        const response = await fetch(`${API_BASE}/api/test-session/stop`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            last_rtt_ms: state.testPrevRttMs,
+            last_frame_seq: state.testPrevSeq,
+            translated_text: els.translatedText.value.trim(),
+          }),
+        });
+        if (!response.ok) {
+          const detail = await response.json().catch(() => ({}));
+          throw new Error(detail.detail || `HTTP ${response.status}`);
+        }
+        const { report } = await response.json();
+        state.testPrevSeq = null;
+        state.testPrevRttMs = null;
+        applyTestUiState(false);
+        setTestReportLinks(report);
+        const rttTxt = report.rtt_mean_ms !== null ? `RTT medio ${report.rtt_mean_ms} ms` : 'sin RTT';
+        const srvTxt = report.server_mean_ms !== null ? `Servidor ${report.server_mean_ms} ms` : 'sin datos';
+        els.testStatus.textContent =
+          `Guardado: ${report.txt_filename} (${report.frames_measured} medidos · ${rttTxt} · ${srvTxt} · ${report.detections} detecciones).`;
+        showToast('Reportes .txt y .csv guardados en web/backend/reports/.');
+      }
+    } catch (error) {
+      els.testStatus.textContent = `Error: ${error.message}`;
+      showToast(error.message);
+    } finally {
+      els.testToggle.disabled = false;
+    }
+  }
+
   els.switchDirection.addEventListener('click', () => {
     setDirection(state.direction === 'lsb' ? 'es' : 'lsb');
   });
@@ -605,24 +778,19 @@
     state.pendingStatic = null;
     state.staticHits = 0;
     state.lastTokenKey = null;
+    state.lastAcceptedToken = null;
+    state.lastAcceptedAt = 0;
+    state.lastAcceptedAnchor = null;
     clearPendingTokens();
     void resetBackendBuffer().then(() => {
       if (state.stream && state.modelAvailable) scheduleRecognition(0);
     });
-  });
-  els.addChar.addEventListener('click', () => {
-    const token = els.recognizedChar.textContent.trim();
-    if (token && token !== '—') {
-      const current = els.translatedText.value;
-      els.translatedText.value = `${current}${current && !/\s$/.test(current) && token.length > 1 ? ' ' : ''}${token}`;
-    }
   });
   els.addSpace.addEventListener('click', () => { els.translatedText.value += ' '; });
   els.deleteChar.addEventListener('click', () => {
     els.translatedText.value = els.translatedText.value.slice(0, -1);
   });
   els.clearText.addEventListener('click', clearText);
-  els.copyText.addEventListener('click', () => void copyText());
   els.sourceText.addEventListener('input', () => {
     els.charCount.textContent = `${els.sourceText.value.length} / 160`;
   });
@@ -652,7 +820,12 @@
     else void checkAvailability();
   });
 
-  updateTextButtons();
+  if (TEST_MODE && els.testBar) {
+    els.testBar.hidden = false;
+    els.testToggle.addEventListener('click', () => void toggleTestSession());
+    void syncTestSessionStatus();
+  }
+
   void loadCameras();
   void checkAvailability();
 })();

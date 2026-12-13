@@ -1,19 +1,27 @@
-# Core numerico y datos (bloqueado a NumPy < 2 por TensorFlow y MediaPipe)
+# Python 3.11 (probado en 3.11.9)
+# Instalacion completa de ALIS (pipelines SLR + backend web + pruebas)
+
+# Core numerico y datos (NumPy < 2 por TensorFlow y MediaPipe)
 numpy==1.26.4
 pandas==2.2.3
 scikit-learn==1.5.2
+scipy==1.17.1
+protobuf==4.25.9
 
-# Deep Learning y Vision Artificial
+# Deep Learning y vision artificial
 tensorflow==2.15.1
 keras==2.15.0
 mediapipe==0.10.21
 opencv-contrib-python==4.10.0.84
-cvzone==1.5.6
 
-# API y servidor web (ALIS)
-fastapi>=0.115,<1.0
-uvicorn[standard]>=0.32,<1.0
-python-multipart>=0.0.12,<1.0
+# API y servidor web
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.34
+pydantic==2.14.4
 
 # Graficas y evaluacion
 matplotlib==3.9.4
+
+# Pruebas
+pytest==9.2.0

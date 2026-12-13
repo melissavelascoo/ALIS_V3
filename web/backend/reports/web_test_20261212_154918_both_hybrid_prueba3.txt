@@ -1,0 +1,132 @@
+========================================================================
+REPORTE DE PRUEBA EN TIEMPO REAL — PLATAFORMA WEB ALIS
+========================================================================
+ID de sesion:             web_test_20261212_154918_both_hybrid_prueba3
+Etiqueta:                 hybrid_prueba3
+Notas / condiciones:      mano_izquierda
+Inicio:                   2026-12-12 15:49:18
+Fin:                      2026-12-12 15:50:30
+Duracion total:           71.80 s
+Modo inicial / usados:    both / both
+Cuadros totales:          304 (calentamiento descartado: 10 | medidos: 294)
+
+--- Entorno y Captura ---
+Sistema:                  Windows-10-10.0.26300-SP0
+Python:                   3.11.9 | CPUs logicos: 24
+Resolucion enviada:       640x360
+Intervalo frontend (ms):  180
+Navegador (User-Agent):   Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0
+
+--- Modelos Cargados y Parametros Activos ---
+MLP estatico:             loaded=True | clases=24 | archivo=model.h5
+Bi-LSTM dinamico:         loaded=True | clases=9 | archivo=model.h5 | seq=30
+Parametros:               mlp_threshold=0.78, static_window=5, static_min_consistent=4, static_min_margin=0.2, static_max_hand_speed=0.12, use_pose_zone_in_static=True, dynamic_threshold=0.75, dynamic_min_margin=0.2, min_dynamic_frames=10, min_dynamic_duration_s=0.75, dynamic_window_s=1.6, min_norm_motion=0.014, moving_frame_threshold=0.015, wrist_moving_speed=0.25, cooldown_s=1.2, auto_dynamic_threshold=0.82, auto_dynamic_min_margin=0.28, auto_static_hold_frames=4
+Privacidad:               No se almacenan imagenes, video ni landmarks faciales.
+
+--- 1. Eficiencia Temporal (Latencia sobre cuadros medidos) ---
+  Latencia total web (RTT: captura/JPEG + HTTP + servidor) (n = 294)
+    Promedio: 50.81 ms | Mediana: 50.70 ms | DE (ddof=1): 14.29 ms
+    Minimo:   7.80 ms | Maximo:  113.40 ms | P95: 73.28 ms
+    FPS equivalentes (1000 / promedio): 19.68 FPS
+  Sobrecarga estimada web (RTT - servidor) (n = 294)
+    Promedio: 15.19 ms | Mediana: 13.80 ms | DE (ddof=1): 8.95 ms
+    Minimo:   5.42 ms | Maximo:  73.77 ms | P95: 30.55 ms
+  Tiempo total en servidor (FastAPI -> predict) (n = 294)
+    Promedio: 35.62 ms | Mediana: 36.27 ms | DE (ddof=1): 10.86 ms
+    Minimo:   1.23 ms | Maximo:  73.42 ms | P95: 49.33 ms
+    FPS equivalentes (1000 / promedio): 28.07 FPS
+    Desglose · Decodificacion JPEG + RGB (n = 294)
+    Promedio: 1.00 ms | Mediana: 0.90 ms | DE (ddof=1): 0.34 ms
+    Minimo:   0.84 ms | Maximo:  3.06 ms | P95: 1.61 ms
+    Desglose · MediaPipe (landmarks) (n = 294)
+    Promedio: 33.02 ms | Mediana: 33.66 ms | DE (ddof=1): 10.39 ms
+    Minimo:   0.00 ms | Maximo:  70.62 ms | P95: 46.39 ms
+    Desglose · Inferencia Keras (todos los cuadros) (n = 294)
+    Promedio: 0.30 ms | Mediana: 0.00 ms | DE (ddof=1): 0.61 ms
+    Minimo:   0.00 ms | Maximo:  4.97 ms | P95: 1.84 ms
+    Desglose · Inferencia Keras (solo cuadros activos) (n = 98)
+    Promedio: 0.91 ms | Mediana: 0.58 ms | DE (ddof=1): 0.74 ms
+    Minimo:   0.47 ms | Maximo:  4.97 ms | P95: 2.11 ms
+  Servidor · Ciclo completo (con inferencia activa) (n = 98)
+    Promedio: 39.25 ms | Mediana: 37.17 ms | DE (ddof=1): 5.88 ms
+    Minimo:   34.74 ms | Maximo:  70.64 ms | P95: 51.97 ms
+    FPS equivalentes (1000 / promedio): 25.48 FPS
+  Servidor · Solo vision/filtros (sin inferencia) (n = 196)
+    Promedio: 33.81 ms | Mediana: 35.70 ms | DE (ddof=1): 12.25 ms
+    Minimo:   1.23 ms | Maximo:  73.42 ms | P95: 49.03 ms
+    FPS equivalentes (1000 / promedio): 29.58 FPS
+  Intervalo efectivo entre cuadros consecutivos (n = 293)
+    Promedio: 236.34 ms | Mediana: 236.10 ms | DE (ddof=1): 14.91 ms
+    Minimo:   190.62 ms | Maximo:  295.33 ms | P95: 261.91 ms
+    FPS equivalentes (1000 / promedio): 4.23 FPS
+
+--- 2. Distribucion de Estados (estabilizacion en vivo) ---
+  Estado final combinado (n = 294):
+    - collecting        85 ( 28.9%)
+    - idle              53 ( 18.0%)
+    - recognized        35 ( 11.9%)
+    - entering          33 ( 11.2%)
+    - no_hand           28 (  9.5%)
+    - stabilizing       24 (  8.2%)
+    - cooldown          20 (  6.8%)
+    - suppressed        14 (  4.8%)
+    - out_of_zone        2 (  0.7%)
+  Estado MLP estatico (n = 294):
+    - suppressed       127 ( 43.2%)
+    - no_hand           50 ( 17.0%)
+    - recognized        31 ( 10.5%)
+    - stabilizing       30 ( 10.2%)
+    - out_of_zone       27 (  9.2%)
+    - uncertain         19 (  6.5%)
+    - moving            10 (  3.4%)
+  Estado Bi-LSTM dinamico (n = 294):
+    - idle             108 ( 36.7%)
+    - collecting        85 ( 28.9%)
+    - entering          33 ( 11.2%)
+    - no_hand           28 (  9.5%)
+    - cooldown          20 (  6.8%)
+    - uncertain         14 (  4.8%)
+    - recognized         4 (  1.4%)
+    - out_of_zone        2 (  0.7%)
+
+--- 3. Detecciones Confirmadas (total = 35) ---
+  #   Hora         t(s)   Modo     Motor    Etiqueta   Conf     Margen   Votos  Mov
+  1   15:49:31.824  13.46  both     dynamic  HOLA       0.9334   0.9349   2      0.0302
+  2   15:49:36.408  18.04  both     dynamic  MI         0.9668   0.9620   2      0.0201
+  3   15:49:58.387  40.02  both     dynamic  NOMBRE     0.9641   0.9585   2      0.0188
+  4   15:50:05.553  47.19  both     static   S          0.8060   0.7030   5      -
+  5   15:50:05.830  47.46  both     static   S          0.8228   0.7005   5      -
+  6   15:50:06.084  47.72  both     static   S          0.8782   0.7710   5      -
+  7   15:50:06.320  47.95  both     static   S          0.8724   0.7590   5      -
+  8   15:50:06.553  48.19  both     static   S          0.9124   0.8383   5      -
+  9   15:50:06.784  48.42  both     static   S          0.8893   0.8004   5      -
+  10  15:50:07.018  48.65  both     static   S          0.8712   0.8082   5      -
+  11  15:50:09.127  50.76  both     static   E          0.9998   0.9996   5      -
+  12  15:50:09.360  50.99  both     static   E          0.9998   0.9996   5      -
+  13  15:50:09.598  51.23  both     static   E          0.9998   0.9996   5      -
+  14  15:50:09.845  51.48  both     static   E          0.9998   0.9996   5      -
+  15  15:50:10.074  51.71  both     static   E          0.9998   0.9996   5      -
+  16  15:50:10.334  51.97  both     static   E          0.7999   0.6292   4      -
+  17  15:50:14.981  56.62  both     static   L          0.8311   0.7049   5      -
+  18  15:50:15.219  56.85  both     static   L          0.9215   0.8694   5      -
+  19  15:50:15.458  57.09  both     static   L          1.0000   1.0000   5      -
+  20  15:50:15.702  57.34  both     static   L          1.0000   1.0000   5      -
+  21  15:50:15.944  57.58  both     static   L          1.0000   1.0000   5      -
+  22  15:50:16.189  57.82  both     static   L          1.0000   1.0000   5      -
+  23  15:50:18.362  60.00  both     static   I          0.9999   0.9999   5      -
+  24  15:50:18.594  60.23  both     static   I          0.9999   0.9999   5      -
+  25  15:50:18.836  60.47  both     static   I          0.9999   0.9999   5      -
+  26  15:50:19.085  60.72  both     static   I          0.9999   0.9999   5      -
+  27  15:50:19.359  60.99  both     static   I          1.0000   0.9999   5      -
+  28  15:50:19.597  61.23  both     static   I          0.8000   0.6081   4      -
+  29  15:50:20.612  62.25  both     static   S          0.8078   0.6158   4      -
+  30  15:50:20.845  62.48  both     static   S          0.9998   0.9997   5      -
+  31  15:50:22.745  64.38  both     dynamic  SI         0.9439   0.9226   2      0.0171
+  32  15:50:27.625  69.26  both     static   A          1.0000   1.0000   5      -
+  33  15:50:27.854  69.49  both     static   A          1.0000   1.0000   5      -
+  34  15:50:28.099  69.73  both     static   A          1.0000   1.0000   5      -
+  35  15:50:28.328  69.96  both     static   A          1.0000   1.0000   5      -
+
+--- 4. Texto Acumulado en Interfaz al Detener ---
+  HOLA MI NOMBRE SELIS SI A
+========================================================================

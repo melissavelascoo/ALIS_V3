@@ -1,0 +1,355 @@
+/* ALIS: capa de estética. Debe cargarse DESPUÉS de las demás hojas.
+   Solo usa los colores que ya tiene la plataforma. */
+:root {
+  --alis-navy: #081b35;
+  --alis-teal: #72e2da;
+  --alis-ease: cubic-bezier(.22, .8, .24, 1);
+}
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+
+/* Cabecera y logo (el logo es blanco: necesita fondo oscuro) */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(6, 20, 40, .82);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(114, 226, 218, .22);
+}
+.site-header .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.site-header .header-nav .nav-link { color: #fff; transition: color .25s, opacity .25s; opacity: .72; }
+.site-header .header-nav .nav-link:hover,
+.site-header .header-nav .nav-link.active { opacity: 1; }
+.site-header .wordmark { display: inline-flex; align-items: center; padding: 6px 0; }
+.wordmark-logo { display: block; height: 62px; width: auto; transition: height .4s var(--alis-ease), transform .4s var(--alis-ease); }
+.site-header.is-compact .wordmark-logo { height: 48px; }
+.wordmark:hover .wordmark-logo { transform: rotate(-3deg) scale(1.04); }
+
+/* Selector de idiomas, como en un traductor */
+.translator .direction-selector {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 14px;
+}
+.translator .direction-language { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.translator .direction-language::before {
+  grid-row: 1 / span 2; width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; font-size: 15px;
+  color: var(--alis-teal);
+  background: var(--alis-navy) center / 62% no-repeat;
+}
+.translator .direction-language > * { grid-column: 2; }
+/* señas a la izquierda, español a la derecha; se invierten con el botón */
+#originLanguage::before,
+.translator:has(#spanishMode:not([hidden])) #destinationLanguage::before {
+  content: ""; background-image: url("../img/alis-mano.png");
+}
+#destinationLanguage::before,
+.translator:has(#spanishMode:not([hidden])) #originLanguage::before {
+  content: "Aa"; background-image: none;
+}
+.switch-direction { cursor: pointer; }
+.switch-direction svg { transition: transform .45s var(--alis-ease); }
+.translator:has(#spanishMode:not([hidden])) .switch-direction svg { transform: rotate(180deg); }
+.swap-from-right { animation: alis-from-right .45s var(--alis-ease); }
+.swap-from-left { animation: alis-from-left .45s var(--alis-ease); }
+
+/* Controles */
+.button, .switch-direction, .sequence-chip, .hero-start, .about-action, .translator select,
+.translator textarea, .translator input {
+  transition: transform .22s var(--alis-ease), box-shadow .25s, border-color .25s,
+    background-color .25s, color .25s, opacity .25s, filter .25s;
+}
+.button:not(:disabled):hover, .sequence-chip:hover { transform: translateY(-2px); filter: brightness(1.07); }
+.button:not(:disabled):active, .sequence-chip:active, .switch-direction:active { transform: scale(.96); }
+.button:disabled { cursor: not-allowed; opacity: .45; }
+.translator textarea:focus, .translator select:focus { border-color: var(--alis-teal); box-shadow: 0 0 0 3px rgba(114, 226, 218, .28); outline: none; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--alis-teal); outline-offset: 3px; }
+
+/* Resultados */
+#recognizedChar.is-word { font-size: clamp(14px, 2.4vw, 22px); overflow-wrap: anywhere; text-align: center; }
+.sequence-strip { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-block: 4px; }
+.sequence-strip .sequence-chip { flex: 0 0 auto; }
+.sequence-progress-fill { transition: width .5s var(--alis-ease); }
+.camera-view video { transition: opacity .5s; opacity: 0; }
+.camera-view.camera-active video { opacity: 1; }
+
+/* Transiciones entre modos, señas y avisos */
+.translator .mode-content:not([hidden]) > .translation-panel { animation: alis-in .5s var(--alis-ease) both; }
+.translator .mode-content:not([hidden]) > .translation-panel + .translation-panel { animation-delay: .08s; }
+.sign-stage > * { animation: alis-sign .32s var(--alis-ease) both; }
+.toast:not([hidden]) { animation: alis-in .3s var(--alis-ease); }
+
+@keyframes alis-in { from { opacity: 0; translate: 0 12px; } }
+@keyframes alis-sign { from { opacity: 0; scale: .94; } }
+@keyframes alis-from-right { from { opacity: 0; translate: 36px 0; } }
+@keyframes alis-from-left { from { opacity: 0; translate: -36px 0; } }
+
+@media (max-width: 640px) {
+  .wordmark-logo { height: 50px; }
+  .site-header.is-compact .wordmark-logo { height: 42px; }
+  .translator .direction-selector { gap: 8px; }
+  .translator .direction-language { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; row-gap: 4px; }
+  .translator .direction-language::before { grid-row: auto; width: 34px; height: 34px; }
+  .translator .direction-language > * { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ---------- v2: limpieza, inicio dinámico, acerca y pie ---------- */
+.alis-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body { background-color: var(--alis-navy); }
+
+/* Traductor: sin textos sobrantes */
+.workspace-section { padding-top: clamp(40px, 6vw, 72px); }
+.translator .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.translator .panel-heading h2 { margin: 0; }
+.translator .text-input-footer { justify-content: flex-end; }
+
+/* Acerca de */
+.alis-about { padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 64px); color: #fff; background: var(--alis-navy); }
+.alis-about-inner {
+  width: min(1180px, 100%); margin: 0 auto; display: grid; gap: clamp(32px, 5vw, 64px);
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center;
+  padding: clamp(28px, 5vw, 56px); border-radius: 32px;
+  background: radial-gradient(70% 90% at 0% 0%, rgba(114,226,218,.12), transparent 60%), rgba(255,255,255,.03);
+  border: 1px solid rgba(114, 226, 218, .18);
+}
+.alis-about-logo { width: min(220px, 60%); height: auto; margin-bottom: 24px; animation: alis-float 6s ease-in-out infinite; }
+.alis-about h2 { margin: 0 0 16px; font: 800 clamp(32px, 4.2vw, 54px)/1.05 Manrope, sans-serif; letter-spacing: -.03em; color: #fff; max-width: 14ch; }
+.alis-about-lead p { margin: 0; max-width: 44ch; font: 400 17px/1.6 "DM Sans", sans-serif; color: rgba(255,255,255,.74); }
+.alis-features { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.alis-features li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start;
+  padding: 20px 22px; border-radius: 20px; background: rgba(6, 20, 40, .65); border: 1px solid rgba(255,255,255,.07);
+  transition: border-color .3s, transform .3s var(--alis-ease);
+}
+.alis-features li:hover { border-color: rgba(114,226,218,.4); transform: translateX(4px); }
+.alis-feature-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--alis-teal); background: rgba(114,226,218,.12); }
+.alis-feature-icon svg { width: 22px; height: 22px; }
+.alis-features h3 { margin: 2px 0 4px; font: 700 17px/1.3 Manrope, sans-serif; color: #fff; }
+.alis-features p { margin: 0; font: 400 15px/1.55 "DM Sans", sans-serif; color: rgba(255,255,255,.68); }
+
+/* Pie de página */
+.alis-footer { background: #06142a; border-top: 1px solid rgba(114,226,218,.16); color: rgba(255,255,255,.7); }
+.alis-footer-inner {
+  width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(20px, 5vw, 64px);
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+}
+.alis-footer-brand img { height: 44px; width: auto; display: block; }
+.alis-footer p { margin: 0; flex: 1; font: 400 15px/1.4 "DM Sans", sans-serif; }
+.alis-footer-top { color: var(--alis-teal); text-decoration: none; font: 600 14px/1 "DM Sans", sans-serif; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(114,226,218,.3); transition: background-color .25s; }
+.alis-footer-top:hover { background: rgba(114,226,218,.12); }
+
+@keyframes alis-blink { 50% { opacity: 0; } }
+@keyframes alis-float { 50% { translate: 0 -8px; } }
+
+@media (max-width: 900px) {
+  .alis-about-inner { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .alis-footer p { flex-basis: 100%; order: 3; }
+}
+
+/* ---------- v3: robot ALIS ---------- */
+.alis-hero {
+  position: relative; overflow: hidden; color: #fff;
+  min-height: calc(100svh - 76px); display: grid; align-items: center;
+  padding: clamp(40px, 6vw, 72px) clamp(20px, 5vw, 64px) clamp(28px, 4vw, 48px);
+  background: radial-gradient(55% 60% at 50% 72%, rgba(114, 226, 218, .16), transparent 70%), var(--alis-navy);
+}
+.alis-hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgba(114,226,218,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(114,226,218,.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(circle at 50% 70%, #000, transparent 70%); mask-image: radial-gradient(circle at 50% 70%, #000, transparent 70%);
+}
+.alis-hero-inner { position: relative; width: min(1180px, 100%); margin: 0 auto; display: grid; justify-items: center; text-align: center; }
+.alis-hero h1 {
+  margin: 0 0 24px; font-family: Manrope, "DM Sans", sans-serif; font-weight: 800;
+  font-size: clamp(36px, 5vw, 68px); line-height: 1.05; letter-spacing: -.035em; color: #fff; text-wrap: balance;
+}
+.alis-hero .hero-start { position: static; display: inline-flex; }
+
+.alis-stage { position: relative; width: 100%; height: clamp(250px, 36vh, 340px); margin-top: clamp(16px, 3vh, 32px); }
+.alis-robot {
+  position: absolute; left: 50%; bottom: 0; height: 100%; aspect-ratio: 240 / 360;
+  padding: 0; border: 0; background: none; cursor: pointer; transform: translateX(-50%);
+  -webkit-tap-highlight-color: transparent;
+}
+.alis-robot svg, .alis-seat-robot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.alis-robot:focus-visible { outline: 2px solid var(--alis-teal); outline-offset: 6px; border-radius: 24px; }
+.robot-shadow { fill: rgba(114, 226, 218, .16); }
+
+.alis-sign-bubble {
+  position: absolute; left: calc(50% + clamp(70px, 11vh, 110px)); top: 8%;
+  width: clamp(96px, 14vh, 132px); aspect-ratio: 1; border-radius: 22px;
+  background: #fff; display: grid; place-items: center; padding: 10px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+}
+.alis-sign-bubble::before {
+  content: ""; position: absolute; left: -9px; bottom: 26px; width: 18px; height: 18px;
+  background: #fff; transform: rotate(45deg); border-radius: 3px;
+}
+.alis-sign-bubble img { position: relative; width: 100%; height: 100%; object-fit: contain; }
+.alis-sign-bubble strong { position: relative; font: 800 clamp(48px, 7vh, 64px)/1 Manrope, sans-serif; color: var(--alis-navy); }
+.alis-sign-bubble[hidden] { display: none; }
+.alis-sign-bubble.pop { animation: alis-sign .32s var(--alis-ease) both; }
+
+.alis-sign-caption {
+  margin: 18px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  font: 700 clamp(14px, 1.6vw, 17px)/1 Manrope, sans-serif; letter-spacing: .06em;
+}
+.alis-sign-caption span {
+  padding: 9px 14px; border-radius: 999px; color: rgba(255, 255, 255, .38);
+  border: 1px solid rgba(255, 255, 255, .1); transition: color .3s, background-color .3s, border-color .3s, transform .3s var(--alis-ease);
+}
+.alis-sign-caption span.is-done { color: #fff; border-color: rgba(114, 226, 218, .35); }
+.alis-sign-caption span.is-active { color: var(--alis-navy); background: var(--alis-teal); border-color: transparent; transform: translateY(-3px); }
+
+/* Robot sentado sobre el traductor */
+.translator-wrap { position: relative; margin-top: clamp(130px, 15vw, 170px); }
+.alis-seat-robot {
+  position: absolute; z-index: 6; right: clamp(24px, 6%, 72px); pointer-events: none;
+  width: 130px; height: 195px;   /* 240x360 escalado: el asiento (y≈268) cae en el borde */
+  top: -145px; opacity: 0; visibility: hidden;
+}
+.alis-seat-robot.is-seated { opacity: 1; visibility: visible; animation: alis-land .9s var(--alis-ease) both; }
+.alis-seat-robot.is-seated.no-drop { animation: none; }
+.alis-seat-robot.is-seated.land-soft { animation: alis-squash .45s var(--alis-ease); transform-origin: 50% 75%; }
+.alis-flyer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 70; pointer-events: none; transform-origin: 50% 55%; will-change: transform; }
+.alis-flyer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes alis-squash { 0% { transform: scale(1.08, .9); } 60% { transform: scale(.97, 1.03); } 100% { transform: none; } }
+.alis-seat-robot .robot-shadow { display: none; }
+@keyframes alis-land {
+  0% { opacity: 0; transform: translateY(-160px) scale(.9); }
+  55% { opacity: 1; transform: translateY(6px) scale(1.04, .94); }
+  75% { transform: translateY(-6px) scale(.98, 1.02); }
+  100% { transform: none; }
+}
+
+/* Sin barrido de escáner sobre la cámara */
+#cameraView::before, #cameraView::after,
+#cameraView.camera-active::before, #cameraView.camera-active::after,
+#cameraView.is-recognizing::before, #cameraView.is-recognizing::after,
+#cameraView [class*="scan"], #cameraView [class*="sweep"], #cameraView [class*="beam"] {
+  content: none !important; display: none !important; animation: none !important;
+}
+
+@media (max-width: 640px) {
+  .alis-stage { height: 230px; }
+  .alis-sign-bubble { left: calc(50% + 64px); width: 88px; }
+  .alis-seat-robot { width: 96px; height: 144px; top: -107px; right: 18px; }
+  .translator-wrap { margin-top: 120px; }
+}
+
+/* ---------- v4: cabecera y pie ---------- */
+.site-header {
+  background: transparent; border-bottom: 1px solid transparent;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: background-color .35s, border-color .35s, box-shadow .35s;
+}
+.site-header.is-compact {
+  background: rgba(8, 27, 53, .86); border-bottom-color: rgba(114, 226, 218, .14);
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+}
+.site-header .header-inner {
+  width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 0;
+  height: 80px; display: flex; align-items: center; justify-content: space-between;
+  transition: height .35s var(--alis-ease);
+}
+.site-header.is-compact .header-inner { height: 64px; }
+.site-header .wordmark { padding: 0; border-radius: 12px; }
+.wordmark-logo { height: 52px; }
+.site-header.is-compact .wordmark-logo { height: 42px; }
+
+.site-header .header-nav {
+  position: relative; display: flex; align-items: center; gap: 2px; padding: 4px;
+  border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1);
+}
+.site-header .header-nav .nav-indicator {
+  position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px;
+  background: var(--alis-teal); box-shadow: 0 4px 16px rgba(114, 226, 218, .3);
+  transition: transform .45s var(--alis-ease), width .45s var(--alis-ease);
+}
+.site-header .header-nav .nav-link {
+  position: relative; z-index: 1; display: inline-flex; align-items: center;
+  padding: 9px 18px; border-radius: 999px; opacity: 1;
+  font: 600 14px/1 "DM Sans", sans-serif; letter-spacing: .01em; text-decoration: none;
+  color: rgba(255, 255, 255, .72); background: none; border: 0; transition: color .3s;
+}
+.site-header .header-nav .nav-link::before,
+.site-header .header-nav .nav-link::after { content: none; }
+.site-header .header-nav .nav-link:hover { color: #fff; }
+.site-header .header-nav .nav-link.active { color: var(--alis-navy); }
+.site-header .header-nav .nav-link:focus-visible { outline: 2px solid var(--alis-teal); outline-offset: 2px; }
+.alis-hero { min-height: calc(100svh - 80px); }
+
+/* Pie de página mínimo */
+.alis-footer-inner { justify-content: space-between; padding-block: 20px; }
+.alis-footer-logo { height: 36px; width: auto; display: block; opacity: .85; }
+.alis-footer small { font: 500 13px/1 "DM Sans", sans-serif; color: rgba(255, 255, 255, .5); }
+
+@media (max-width: 640px) {
+  .site-header .header-inner { width: calc(100% - 24px); height: 68px; }
+  .site-header.is-compact .header-inner { height: 58px; }
+  .wordmark-logo { height: 42px; }
+  .site-header.is-compact .wordmark-logo { height: 36px; }
+  .site-header .header-nav .nav-link { padding: 8px 11px; font-size: 13px; }
+}
+.alis-hero, .alis-hero *, .alis-about, .alis-about *, .alis-footer, .alis-footer *, .site-header, .site-header * { box-sizing: border-box; }
+.alis-footer-inner { width: min(1180px, calc(100% - 40px)); padding-inline: 0; }
+@media (max-width: 640px) { .alis-footer-inner { width: calc(100% - 24px); } }
+
+/* ---------- v5: logo y menú en las esquinas ---------- */
+.site-header .header-inner,
+.alis-footer-inner { width: 100%; max-width: none; padding-inline: clamp(16px, 2.5vw, 40px); }
+
+/* ---------- v6: una sola barra en la cabecera ---------- */
+.site-header { padding: 0 !important; margin: 0 !important; }
+.site-header .header-inner {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  border-radius: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  margin: 0 !important; max-width: none !important;
+}
+.site-header::before, .site-header::after,
+.site-header .header-inner::before, .site-header .header-inner::after { content: none !important; }
+
+/* El traductor siempre visible bajo el robot (sin esperar la animación de aparición). */
+.translator-wrap > .translator[data-reveal].is-visible { opacity: 1 !important; transform: none !important; translate: none !important; }
+
+/* ---------- v7: cabecera transparente, logo y menú en los extremos ---------- */
+html body header.site-header,
+html body header.site-header.is-compact {
+  position: sticky !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 50 !important;
+  width: 100% !important; max-width: none !important; height: auto !important; min-height: 0 !important;
+  margin: 0 !important; padding: 0 !important;
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body header.site-header > .header-inner,
+html body header.site-header.is-compact > .header-inner {
+  display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important;
+  grid-template-columns: none !important;
+  width: 100% !important; max-width: none !important; min-width: 0 !important; height: 80px !important;
+  margin: 0 !important; padding: 0 clamp(16px, 2.5vw, 40px) !important;
+  background: transparent !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body header.site-header.is-compact > .header-inner { height: 68px !important; }
+html body header.site-header > .header-inner > .wordmark { margin: 0 auto 0 0 !important; flex: 0 0 auto !important; order: 0 !important; }
+html body header.site-header > .header-inner > .header-nav { margin: 0 0 0 auto !important; flex: 0 0 auto !important; order: 1 !important; position: relative !important; }
+html body header.site-header::before, html body header.site-header::after,
+html body header.site-header > .header-inner::before, html body header.site-header > .header-inner::after { content: none !important; display: none !important; }
+/* Al bajar, solo la barra del menú gana un fondo propio para leerse sobre el contenido. */
+html body header.site-header.is-compact .header-nav {
+  background: rgba(8, 27, 53, .82) !important;
+  -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25) !important;
+}
+@media (max-width: 640px) {
+  html body header.site-header > .header-inner { height: 66px !important; padding: 0 12px !important; }
+  html body header.site-header.is-compact > .header-inner { height: 58px !important; }
+}
